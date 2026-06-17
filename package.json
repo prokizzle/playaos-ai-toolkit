@@ -1,0 +1,32 @@
+{
+  "name": "@playaos/cli",
+  "version": "0.1.0",
+  "description": "PlayaOS CLI — operate your Burning Man camp from the terminal or an AI agent",
+  "type": "module",
+  "bin": {
+    "playaos": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "files": ["dist"],
+  "scripts": {
+    "dev": "tsup --watch",
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "export:hermes": "tsx build/export-hermes.ts",
+    "export:openclaw": "tsx build/export-openclaw.ts",
+    "export": "pnpm export:hermes && pnpm export:openclaw"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "tsup": "^8.5.1",
+    "tsx": "^4.19.4",
+    "typescript": "^6.0.3",
+    "vitest": "^4.1.9"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "license": "MIT"
+}
