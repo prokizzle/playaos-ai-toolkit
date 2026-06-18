@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+# Cancel superseded runs on the same ref (Graphite stacking hygiene).
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.33.0"
+
+jobs:
+  # Graphite CI Optimizer: skips redundant runs when a commit's tree is already
+  # covered by a parent PR further up the stack. Token lives in the feeling-mindful
+  # org secrets as GRAPHITE_TOKEN.
+  #
+  # Fail-safe: the step is continue-on-error and the output falls back to
+  # skip='false', so any optimizer failure (missing token, fork PR, network blip)
+  # makes downstream jobs RUN rather than silently skip. On push the skip is
+  # forced to 'false' so the trunk is never skipped.
+  optimize_ci:
+    name: Optimize CI
+    runs-on: self-hosted
+    timeout-minutes: 2
+    outputs:
+      skip: ${{ (github.event_name == 'pull_request' && steps.check_skip.outputs.skip) || 'false' }}
+    steps:
+      - name: Optimize CI
+        id: check_skip
+        continue-on-error: true
+        # Pinned to v0.0.10 (SHA) for supply-chain reproducibility.
+        uses: withgraphite/graphite-ci-action@b87de3d800df90082f5f1ba2817f4e1a6f3b0a7b
+        with:
+          graphite_token: ${{ secrets.GRAPHITE_TOKEN }}
+
+  ci:
+    name: Typecheck, test, build, export
+    needs: optimize_ci
+    if: needs.optimize_ci.outputs.skip == 'false'
+    runs-on: self-hosted
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - run: pnpm typecheck
+
+      - run: pnpm test
+
+      - run: pnpm build
+
+      - run: pnpm export
