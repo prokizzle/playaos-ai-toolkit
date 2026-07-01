@@ -2,7 +2,9 @@
 name: playaos
 description: >
   Operate a Burning Man camp via the PlayaOS API — query members,
-  applications, dues, shifts, and org info using the playaos CLI.
+  applications, dues, shifts, and org info using the playaos CLI. Also browse
+  the public gift layer (events, art, packing list, camp directory, marketplace)
+  with no API key.
 license: MIT
 version: 0.1.0
 metadata:
@@ -48,6 +50,16 @@ playaos members get <id>                         # one member by id
 playaos applications list --status pending        # applications by status/year
 playaos dues list --status unpaid                # dues rows (see note below)
 playaos shifts list --open                       # shifts with open slots (see note below)
+```
+
+Public gift-layer commands need **no** `PLAYAOS_API_KEY` (they hit `/api/public/*`):
+
+```sh
+playaos events list                              # public Burning Man events
+playaos art list                                 # public art installations
+playaos packing list                             # canonical packing list
+playaos directory list --community brc --q waffle # public camp directory
+playaos marketplace search --category for_sale --q bike  # public marketplace
 ```
 
 ## Output contract

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { apiFetch } from "./http.js";
+import { apiFetch, publicFetch } from "./http.js";
 import { ApiError } from "./errors.js";
 
 const mockFetch = vi.fn();
@@ -92,5 +92,43 @@ describe("apiFetch", () => {
     await expect(
       apiFetch({ baseUrl: "https://api.playaos.app", apiKey: "pk_live_x", path: "/org" }),
     ).rejects.toMatchObject({ status: 500, code: "UNKNOWN", message: "Internal Server Error" });
+  });
+});
+
+describe("publicFetch", () => {
+  it("GETs the /api/public path with NO Authorization header", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ events: [] }) });
+    const result = await publicFetch({ baseUrl: "https://api.playaos.app", path: "/playa/events" });
+    expect(result).toEqual({ events: [] });
+    // Called with a single argument — no options object, so no Bearer header.
+    expect(mockFetch).toHaveBeenCalledWith("https://api.playaos.app/api/public/playa/events");
+    expect(mockFetch.mock.calls[0][1]).toBeUndefined();
+  });
+
+  it("appends query params under /api/public", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ listings: [] }) });
+    await publicFetch({
+      baseUrl: "https://api.playaos.app",
+      path: "/marketplace/listings",
+      params: { category: "free", limit: 10, offset: undefined },
+    });
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("/api/public/marketplace/listings");
+    expect(url).toContain("category=free");
+    expect(url).toContain("limit=10");
+    expect(url).not.toContain("offset");
+  });
+
+  it("throws ApiError on a non-ok response", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 429,
+      statusText: "Too Many Requests",
+      headers: new Headers({ "retry-after": "30" }),
+      json: async () => ({ error: "slow down", code: "RATE_LIMITED" }),
+    });
+    const err = await publicFetch({ baseUrl: "https://api.playaos.app", path: "/directory" }).catch((e) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ status: 429, retryAfter: 30 });
   });
 });

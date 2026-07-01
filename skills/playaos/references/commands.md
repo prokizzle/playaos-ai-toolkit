@@ -4,12 +4,13 @@
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `PLAYAOS_API_KEY` | Yes | — | Bearer API key (`pk_live_*`) from the developer page |
-| `PLAYAOS_API_URL` | No | `https://api.playaos.app` | Per-camp API base URL |
+| `PLAYAOS_API_KEY` | Camp commands only | — | Bearer API key (`pk_live_*`) from the developer page |
+| `PLAYAOS_API_URL` | No | `https://api.playaos.app` | API base URL |
 
-The CLI sends `Authorization: Bearer $PLAYAOS_API_KEY` to `$PLAYAOS_API_URL/api/v1/*`.
+Camp commands send `Authorization: Bearer $PLAYAOS_API_KEY` to `$PLAYAOS_API_URL/api/v1/*`.
+Public commands (below) need no key — they hit `$PLAYAOS_API_URL/api/public/*` anonymously.
 
-## Read commands
+## Camp commands (require `PLAYAOS_API_KEY`)
 
 ### `playaos org get`
 
@@ -74,6 +75,57 @@ playaos shifts list [--year <year>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [-
 - `--year`, `--from`, `--to`, and `--published` (published shifts only) are server-side filters.
 - `--open` is a **client-side** filter: keeps shifts where `maxSlots` exceeds the number of
   signups (a null `maxSlots` is treated as unbounded). The API has no open-slot filter yet (PLA-778).
+
+## Public commands (no API key)
+
+These hit the public gift-layer API (`/api/public/*`). No `PLAYAOS_API_KEY` is
+required; the endpoints are IP-rate-limited (429 → exit 5).
+
+### `playaos events list`
+
+List public Burning Man events. Returns the full feed; filter client-side.
+
+```sh
+playaos events list
+```
+
+### `playaos art list`
+
+List public Burning Man art installations. Returns the full feed; filter client-side.
+
+```sh
+playaos art list
+```
+
+### `playaos packing list`
+
+The canonical public packing list (categories of suggested items).
+
+```sh
+playaos packing list
+```
+
+### `playaos directory list`
+
+Browse the public camp directory. Both flags are optional server-side filters.
+
+```sh
+playaos directory list [--community <slug>] [--q <query>]
+```
+
+- `--community` filters by community slug.
+- `--q` is a fuzzy name search.
+
+### `playaos marketplace search`
+
+Search public marketplace listings.
+
+```sh
+playaos marketplace search [--category <category>] [--q <query>] [--limit <n>] [--offset <n>]
+```
+
+- `--category` and `--q` (full-text search) are server-side filters.
+- `--limit` (default 50, max 100) and `--offset` paginate. A non-numeric value is dropped.
 
 ## Notes on output
 

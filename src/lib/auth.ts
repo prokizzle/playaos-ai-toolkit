@@ -8,6 +8,15 @@ export interface Auth {
 
 const DEFAULT_BASE_URL = "https://api.playaos.app";
 
+/**
+ * The API base URL from PLAYAOS_API_URL (default https://api.playaos.app), with
+ * trailing slashes trimmed so `${baseUrl}/api/...` never doubles up. Needs no
+ * API key — used by the anonymous public read commands (PLA-860).
+ */
+export function resolvePublicBaseUrl(): string {
+  return (process.env.PLAYAOS_API_URL ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+}
+
 export function resolveAuth(): Auth {
   const apiKey = process.env.PLAYAOS_API_KEY?.trim();
   if (!apiKey) {
@@ -15,8 +24,7 @@ export function resolveAuth(): Auth {
       "PLAYAOS_API_KEY is not set. Set it to your pk_live_* key from the PlayaOS developer page (https://playaos.app/developer).",
     );
   }
-  // Trim trailing slashes so `${baseUrl}/api/v1...` never doubles up. Mirrors @playaos/api-client.
-  const baseUrl = (process.env.PLAYAOS_API_URL ?? DEFAULT_BASE_URL).replace(/\/+$/, "");
+  const baseUrl = resolvePublicBaseUrl();
   return {
     apiKey,
     baseUrl,

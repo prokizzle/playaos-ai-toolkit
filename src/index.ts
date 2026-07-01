@@ -3,12 +3,17 @@ import { membersCommand } from "./commands/members.js";
 import { applicationsCommand } from "./commands/applications.js";
 import { duesCommand } from "./commands/dues.js";
 import { shiftsCommand } from "./commands/shifts.js";
+import { eventsCommand } from "./commands/events.js";
+import { artCommand } from "./commands/art.js";
+import { packingCommand } from "./commands/packing.js";
+import { directoryCommand } from "./commands/directory.js";
+import { marketplaceCommand } from "./commands/marketplace.js";
 import { usageError } from "./lib/output.js";
 
 const USAGE = `
 playaos <command> [subcommand] [flags]
 
-Commands:
+Camp commands (require PLAYAOS_API_KEY):
   org get
   members list [--status <s>] [--role <r>]
   members get <id>
@@ -16,11 +21,18 @@ Commands:
   dues list [--user <id>] [--year <y>] [--status <paymentStatus>]
   shifts list [--year <y>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open]
 
+Public commands (no API key):
+  events list
+  art list
+  packing list
+  directory list [--community <slug>] [--q <query>]
+  marketplace search [--category <c>] [--q <query>] [--limit <n>] [--offset <n>]
+
 Output is JSON: { "ok": true, "data": ... } on success (stdout);
 { "ok": false, "error": { "code", "message", "status" } } on failure (stderr).
 
 Auth:
-  PLAYAOS_API_KEY=pk_live_*    (from https://playaos.app/developer)
+  PLAYAOS_API_KEY=pk_live_*    (from https://playaos.app/developer; camp commands only)
   PLAYAOS_API_URL=https://...  (default https://api.playaos.app)
 
 Note: 'dues --status' and 'shifts --open' filter client-side (PLA-777/778);
@@ -40,6 +52,16 @@ export async function route(args: string[]): Promise<void> {
       return duesCommand(rest);
     case "shifts":
       return shiftsCommand(rest);
+    case "events":
+      return eventsCommand(rest);
+    case "art":
+      return artCommand(rest);
+    case "packing":
+      return packingCommand(rest);
+    case "directory":
+      return directoryCommand(rest);
+    case "marketplace":
+      return marketplaceCommand(rest);
     case "help":
     case "--help":
     case "-h":
