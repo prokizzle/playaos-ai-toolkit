@@ -15,11 +15,27 @@ vi.stubGlobal("process", {
   },
 });
 
-import { parseFlags, parseStrict } from "./args.js";
+import { parseFlags, parseIntStrict, parseStrict } from "./args.js";
 
 afterEach(() => {
   exitCode = undefined;
   stderr = "";
+});
+
+describe("parseIntStrict", () => {
+  it("parses a whole non-negative integer", () => {
+    expect(parseIntStrict("0")).toBe(0);
+    expect(parseIntStrict("42")).toBe(42);
+    expect(parseIntStrict("  7  ")).toBe(7);
+  });
+
+  it("returns null for decimals, trailing junk, or non-numeric input (no truncation)", () => {
+    expect(parseIntStrict("1.5")).toBeNull();
+    expect(parseIntStrict("10abc")).toBeNull();
+    expect(parseIntStrict("2x")).toBeNull();
+    expect(parseIntStrict("-1")).toBeNull();
+    expect(parseIntStrict("")).toBeNull();
+  });
 });
 
 describe("parseFlags", () => {

@@ -4,7 +4,8 @@ description: >
   Operate a Burning Man camp via the PlayaOS API — query members,
   applications, dues, shifts, and org info using the playaos CLI. Also browse
   the public gift layer (events, art, packing list, camp directory, marketplace)
-  with no API key.
+  with no API key, and — with a personal pk_user_* key — post marketplace
+  listings, vote on packing catalog items, and manage your packing list.
 license: MIT
 version: 0.1.0
 metadata:
@@ -52,14 +53,25 @@ playaos dues list --status unpaid                # dues rows (see note below)
 playaos shifts list --open                       # shifts with open slots (see note below)
 ```
 
-Public gift-layer commands need **no** `PLAYAOS_API_KEY` (they hit `/api/public/*`):
+Public **read** commands need **no** key (they hit `/api/public/*`):
 
 ```sh
 playaos events list                              # public Burning Man events
 playaos art list                                 # public art installations
 playaos packing list                             # canonical packing list
+playaos packing catalog --category Health        # crowdsourced, community-voted catalog
 playaos directory list --community brc --q waffle # public camp directory
 playaos marketplace search --category for_sale --q bike  # public marketplace
+```
+
+Public **write** commands act as your account via a personal `pk_user_*` key in
+`PLAYAOS_USER_KEY` (from https://playaos.app/dashboard/developer):
+
+```sh
+export PLAYAOS_USER_KEY=pk_user_your_key_here
+playaos marketplace post --category free --title "Free bike" --body "Come get it" --reply-email me@example.com
+playaos packing vote --item <catalogItemId> --up
+playaos packing add --name Tent --category Shelter --qty 1
 ```
 
 ## Output contract
@@ -85,8 +97,9 @@ Parse `data` on exit 0. On a non-zero exit, read `error.code` and `error.message
   (tracked in PLA-777 and PLA-778). Results are correct but the full list crosses the wire.
 - **No pagination.** List commands return the entire set; there are no `--limit`/`--cursor`
   flags yet (PLA-779).
-- **Read-only.** Write actions (approve applicant, shift signup, collect dues, send email)
-  land in M1 behind a `PLAYAOS_ALLOW_WRITES` gate.
+- **Camp commands are read-only.** Camp write actions (approve applicant, shift signup,
+  collect dues, send email) land in M1 behind a `PLAYAOS_ALLOW_WRITES` gate. Public
+  gift-layer writes (marketplace post, packing vote/add) are available now via `PLAYAOS_USER_KEY`.
 
 ## Error handling
 

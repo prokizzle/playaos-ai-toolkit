@@ -25,14 +25,21 @@ Public commands (no API key):
   events list
   art list
   packing list
+  packing catalog [--category <c>]
   directory list [--community <slug>] [--q <query>]
   marketplace search [--category <c>] [--q <query>] [--limit <n>] [--offset <n>]
+
+Public write commands (require PLAYAOS_USER_KEY, a personal pk_user_* key):
+  marketplace post --category <c> --title <t> --body <b> --reply-email <e> [--price <n>] [--location <l>] [--subcategory <s>]
+  packing vote --item <catalogItemId> (--up | --down)
+  packing add --name <n> --category <c> [--qty <n>]
 
 Output is JSON: { "ok": true, "data": ... } on success (stdout);
 { "ok": false, "error": { "code", "message", "status" } } on failure (stderr).
 
 Auth:
   PLAYAOS_API_KEY=pk_live_*    (from https://playaos.app/developer; camp commands only)
+  PLAYAOS_USER_KEY=pk_user_*   (from https://playaos.app/dashboard/developer; public write commands)
   PLAYAOS_API_URL=https://...  (default https://api.playaos.app)
 
 Note: 'dues --status' and 'shifts --open' filter client-side (PLA-777/778);

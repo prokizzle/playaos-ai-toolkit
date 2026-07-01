@@ -38,3 +38,12 @@ export function parseStrict(
     usageError(`${err instanceof Error ? err.message : String(err)} — ${usage}`);
   }
 }
+
+/**
+ * Parse a whole non-negative integer, or return null. Unlike parseInt, it
+ * rejects partial/decimal input ("1.5", "10abc", "2x") rather than silently
+ * truncating — write commands must not corrupt a price/qty a user fat-fingered.
+ */
+export function parseIntStrict(raw: string): number | null {
+  return /^\d+$/.test(raw.trim()) ? Number(raw) : null;
+}

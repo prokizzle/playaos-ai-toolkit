@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { apiFetch, publicFetch } from "./http.js";
+import { apiFetch, publicFetch, publicPost } from "./http.js";
 import { ApiError } from "./errors.js";
 
 const mockFetch = vi.fn();
@@ -130,5 +130,35 @@ describe("publicFetch", () => {
     const err = await publicFetch({ baseUrl: "https://api.playaos.app", path: "/directory" }).catch((e) => e);
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({ status: 429, retryAfter: 30 });
+  });
+});
+
+describe("publicPost", () => {
+  it("POSTs JSON to the /api/public path with a Bearer key", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: "L1" }) });
+    const result = await publicPost({
+      baseUrl: "https://api.playaos.app",
+      apiKey: "pk_user_x",
+      path: "/marketplace/listings",
+      body: { title: "Bike" },
+    });
+    expect(result).toEqual({ id: "L1" });
+    const [url, opts] = mockFetch.mock.calls[0];
+    expect(url).toBe("https://api.playaos.app/api/public/marketplace/listings");
+    expect(opts.method).toBe("POST");
+    expect(opts.headers).toMatchObject({ Authorization: "Bearer pk_user_x", "Content-Type": "application/json" });
+    expect(JSON.parse(opts.body)).toEqual({ title: "Bike" });
+  });
+
+  it("throws ApiError on a non-ok response", async () => {
+    mockFetch.mockResolvedValueOnce({
+      ok: false,
+      status: 401,
+      statusText: "Unauthorized",
+      json: async () => ({ error: "Invalid or revoked API key", code: "UNAUTHORIZED" }),
+    });
+    await expect(
+      publicPost({ baseUrl: "https://api.playaos.app", apiKey: "pk_user_bad", path: "/packing/items", body: {} }),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 });

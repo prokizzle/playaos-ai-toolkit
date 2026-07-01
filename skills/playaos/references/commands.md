@@ -4,11 +4,13 @@
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `PLAYAOS_API_KEY` | Camp commands only | — | Bearer API key (`pk_live_*`) from the developer page |
+| `PLAYAOS_API_KEY` | Camp commands only | — | Camp Bearer key (`pk_live_*`) from https://playaos.app/developer |
+| `PLAYAOS_USER_KEY` | Public write commands only | — | Personal account key (`pk_user_*`) from https://playaos.app/dashboard/developer |
 | `PLAYAOS_API_URL` | No | `https://api.playaos.app` | API base URL |
 
 Camp commands send `Authorization: Bearer $PLAYAOS_API_KEY` to `$PLAYAOS_API_URL/api/v1/*`.
-Public commands (below) need no key — they hit `$PLAYAOS_API_URL/api/public/*` anonymously.
+Public **read** commands need no key — they hit `$PLAYAOS_API_URL/api/public/*` anonymously.
+Public **write** commands send `Authorization: Bearer $PLAYAOS_USER_KEY` to `$PLAYAOS_API_URL/api/public/*`, acting as your gift-layer account.
 
 ## Camp commands (require `PLAYAOS_API_KEY`)
 
@@ -105,6 +107,14 @@ The canonical public packing list (categories of suggested items).
 playaos packing list
 ```
 
+### `playaos packing catalog`
+
+Browse the crowdsourced packing catalog (community-voted items, sorted by score).
+
+```sh
+playaos packing catalog [--category <category>]
+```
+
 ### `playaos directory list`
 
 Browse the public camp directory. Both flags are optional server-side filters.
@@ -126,6 +136,44 @@ playaos marketplace search [--category <category>] [--q <query>] [--limit <n>] [
 
 - `--category` and `--q` (full-text search) are server-side filters.
 - `--limit` (default 50, max 100) and `--offset` paginate. A non-numeric value is dropped.
+
+## Public write commands (require `PLAYAOS_USER_KEY`)
+
+These act as your personal gift-layer account via a `pk_user_*` key. They POST to
+`/api/public/*` and are IP-rate-limited (429 → exit 5).
+
+### `playaos marketplace post`
+
+Create a marketplace listing as your account.
+
+```sh
+playaos marketplace post --category <category> --title <title> --body <body> --reply-email <email> \
+  [--price <n>] [--location <l>] [--subcategory <s>]
+```
+
+- `--category`, `--title`, `--body`, `--reply-email` are required.
+- `--price` is whole dollars (integer). Returns `{ "id": "<listingId>" }`.
+
+### `playaos packing vote`
+
+Up- or down-vote a crowdsourced catalog item (get IDs from `packing catalog`).
+
+```sh
+playaos packing vote --item <catalogItemId> --up
+playaos packing vote --item <catalogItemId> --down
+```
+
+- Exactly one of `--up` / `--down` is required. Your vote is changeable, not stackable.
+
+### `playaos packing add`
+
+Add an item to your personal packing list.
+
+```sh
+playaos packing add --name <name> --category <category> [--qty <n>]
+```
+
+- `--name` and `--category` are required; `--qty` defaults to 1. Returns `{ "id": "<itemId>" }`.
 
 ## Notes on output
 

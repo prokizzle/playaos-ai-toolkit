@@ -70,3 +70,28 @@ export async function publicFetch<T = unknown>(opts: BaseFetchOptions): Promise<
   if (!res.ok) await throwApiError(res);
   return res.json() as Promise<T>;
 }
+
+export interface PublicPostOptions {
+  baseUrl: string;
+  /** Personal pk_user_* key — the request acts as this account. */
+  apiKey: string;
+  /** Path under /api/public, e.g. "/marketplace/listings". */
+  path: string;
+  body: unknown;
+}
+
+/**
+ * Authenticated POST against the public gift-layer API (`/api/public/*`) as a
+ * personal account. Sends `Authorization: Bearer pk_user_*` + a JSON body.
+ * Backs the authenticated public write commands (marketplace post, packing
+ * vote/add — M6.8 / PLA-886).
+ */
+export async function publicPost<T = unknown>(opts: PublicPostOptions): Promise<T> {
+  const res = await fetch(buildUrl(opts.baseUrl, "/api/public", opts.path), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify(opts.body),
+  });
+  if (!res.ok) await throwApiError(res);
+  return res.json() as Promise<T>;
+}
