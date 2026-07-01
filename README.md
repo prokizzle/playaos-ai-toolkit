@@ -2,7 +2,7 @@
 
 > Operate your Burning Man camp from the terminal — or from an AI agent.
 
-[![CI](https://github.com/feeling-mindful/playa-os-ai-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/feeling-mindful/playa-os-ai-toolkit/actions/workflows/ci.yml)
+[![CI](https://github.com/playaos/ai-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/playaos/ai-toolkit/actions/workflows/ci.yml)
 ![npm](https://img.shields.io/badge/npm-%40playaos%2Fcli-cb3837)
 ![version](https://img.shields.io/badge/version-0.1.0-blue)
 ![node](https://img.shields.io/badge/node-%3E%3D20-339933)
@@ -120,8 +120,8 @@ playaos help                               # full usage
 ### Build from source
 
 ```sh
-git clone https://github.com/feeling-mindful/playa-os-ai-toolkit.git
-cd playa-os-ai-toolkit
+git clone https://github.com/playaos/ai-toolkit.git
+cd ai-toolkit
 pnpm install
 pnpm build        # → dist/index.js
 pnpm test
