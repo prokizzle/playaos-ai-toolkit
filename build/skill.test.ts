@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseFrontmatter } from "./skill.js";
+import { parseFrontmatter, readSkill, renderRequiresEnv } from "./skill.js";
 
 const fm = (inner: string, body = "\n# Body\n"): string => `---\n${inner}\n---\n${body}`;
 
@@ -95,7 +95,56 @@ describe("parseFrontmatter", () => {
     expect(meta.description).toBe("First paragraph. Second paragraph.");
   });
 
+  it("reads an explicit empty requires_env list (public variant)", () => {
+    const { meta } = parseFrontmatter(
+      fm(
+        [
+          "name: playaos-public",
+          "metadata:",
+          "  category: productivity",
+          "  requires_env: []",
+        ].join("\n"),
+      ),
+    );
+    expect(meta.requiresEnv).toEqual([]);
+  });
+
+  it("defaults to PLAYAOS_API_KEY only when requires_env is absent entirely", () => {
+    const { meta } = parseFrontmatter(
+      fm(["name: playaos", "metadata:", "  category: productivity"].join("\n")),
+    );
+    expect(meta.requiresEnv).toEqual(["PLAYAOS_API_KEY"]);
+  });
+
+  it("names the offending skill in the malformed-frontmatter error", () => {
+    expect(() => parseFrontmatter("no frontmatter here", "playaos-public")).toThrow(
+      "skills/playaos-public/SKILL.md",
+    );
+  });
+
   it("throws on missing frontmatter", () => {
     expect(() => parseFrontmatter("no frontmatter here")).toThrow("frontmatter");
+  });
+});
+
+describe("renderRequiresEnv", () => {
+  it("renders a YAML list for a non-empty set", () => {
+    expect(renderRequiresEnv(["A", "B"])).toBe("requires_env:\n  - A\n  - B");
+  });
+
+  it("renders an inline [] for an empty set", () => {
+    expect(renderRequiresEnv([])).toBe("requires_env: []");
+  });
+});
+
+describe("authored skills on disk", () => {
+  it("the camp skill requires PLAYAOS_API_KEY", () => {
+    expect(readSkill("playaos").meta.requiresEnv).toEqual(["PLAYAOS_API_KEY"]);
+  });
+
+  it("the public variant requires no env (requires_env: [])", () => {
+    const { meta } = readSkill("playaos-public");
+    expect(meta.name).toBe("playaos-public");
+    expect(meta.requiresEnv).toEqual([]);
   });
 });

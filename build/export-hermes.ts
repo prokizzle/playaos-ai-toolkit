@@ -1,19 +1,23 @@
 import { join } from "node:path";
-import { readSkill, writeSkill, ROOT } from "./skill.js";
+import { readSkill, renderRequiresEnv, writeSkill, ROOT } from "./skill.js";
+
+// The camp skill (needs PLAYAOS_API_KEY) and the no-key public gift-layer variant.
+const SKILLS = ["playaos", "playaos-public"] as const;
 
 // Hermes wants a flat frontmatter (category + requires_env at the top level).
-const { meta, body } = readSkill();
-const frontmatter = `---
+for (const name of SKILLS) {
+  const { meta, body } = readSkill(name);
+  const frontmatter = `---
 name: ${meta.name}
 description: >
   ${meta.description}
 version: ${meta.version}
 license: ${meta.license}
 category: ${meta.category}
-requires_env:
-${meta.requiresEnv.map((e) => `  - ${e}`).join("\n")}
+${renderRequiresEnv(meta.requiresEnv)}
 ---`;
 
-const outDir = join(ROOT, "dist/hermes/productivity/playaos");
-writeSkill(outDir, frontmatter, body);
-console.log(`Hermes skill exported → ${join(outDir, "SKILL.md")}`);
+  const outDir = join(ROOT, `dist/hermes/productivity/${meta.name}`);
+  writeSkill(outDir, frontmatter, body, name);
+  console.log(`Hermes skill exported → ${join(outDir, "SKILL.md")}`);
+}

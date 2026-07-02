@@ -3,7 +3,11 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-export const SKILL_DIR = join(ROOT, "skills/playaos");
+export const SKILLS_DIR = join(ROOT, "skills");
+/** Absolute path to a named skill directory (e.g. "playaos", "playaos-public"). */
+export const skillDir = (name: string): string => join(SKILLS_DIR, name);
+/** Back-compat alias for the canonical camp skill directory. */
+export const SKILL_DIR = skillDir("playaos");
 
 export interface SkillMeta {
   name: string;
@@ -15,18 +19,18 @@ export interface SkillMeta {
 }
 
 /** Parse raw "---\nfrontmatter\n---\nbody" text. Pure, so it is unit-testable. */
-export function parseFrontmatter(raw: string): { meta: SkillMeta; body: string } {
+export function parseFrontmatter(raw: string, skillName = "playaos"): { meta: SkillMeta; body: string } {
   // Strip a leading BOM and normalise CRLF so the line-based parsing below is
   // robust to Windows checkouts / BOM-inserting editors.
   const src = raw.replace(/^﻿/, "").replace(/\r\n?/g, "\n");
   const m = src.match(/^---[ \t]*\n([\s\S]*?)\n---[ \t]*\n([\s\S]*)$/);
-  if (!m) throw new Error("skills/playaos/SKILL.md: missing or malformed frontmatter");
+  if (!m) throw new Error(`skills/${skillName}/SKILL.md: missing or malformed frontmatter`);
   return { meta: parseMeta(m[1]), body: m[2] };
 }
 
-/** Read the canonical skill and parse its frontmatter into a structured meta object. */
-export function readSkill(): { meta: SkillMeta; body: string } {
-  return parseFrontmatter(readFileSync(join(SKILL_DIR, "SKILL.md"), "utf8"));
+/** Read a named skill and parse its frontmatter into a structured meta object. */
+export function readSkill(skillName = "playaos"): { meta: SkillMeta; body: string } {
+  return parseFrontmatter(readFileSync(join(skillDir(skillName), "SKILL.md"), "utf8"), skillName);
 }
 
 function parseMeta(fm: string): SkillMeta {
@@ -67,18 +71,29 @@ function foldedDescription(fm: string): string | undefined {
   return text || undefined;
 }
 
-/** Extract the list items under `requires_env:` only (not any other frontmatter list). */
+/**
+ * Extract the list items under `requires_env:` only (not any other frontmatter list).
+ * An explicit empty list (`requires_env: []`) yields `[]` — that's the no-key public
+ * variant. Only a total *absence* of the key falls back to the camp default, so an
+ * older skill without the field keeps working.
+ */
 function parseRequiresEnv(fm: string): string[] {
+  if (/^[ \t]*requires_env:[ \t]*\[[ \t]*\][ \t]*$/m.test(fm)) return [];
   const block = fm.match(/^[ \t]*requires_env:[ \t]*\n((?:[ \t]*-[ \t]*\S.*\n?)+)/m);
-  const items = block ? [...block[1].matchAll(/^[ \t]*-[ \t]*([A-Za-z0-9_]+)/gm)].map((x) => x[1]) : [];
-  return items.length ? items : ["PLAYAOS_API_KEY"];
+  if (block) return [...block[1].matchAll(/^[ \t]*-[ \t]*([A-Za-z0-9_]+)/gm)].map((x) => x[1]);
+  return ["PLAYAOS_API_KEY"];
 }
 
-/** Write a per-harness skill: frontmatter + body, plus a clean copy of references/. */
-export function writeSkill(outDir: string, frontmatter: string, body: string): void {
+/** Render the `requires_env` frontmatter block — inline `[]` when empty, else a YAML list. */
+export function renderRequiresEnv(list: string[]): string {
+  return list.length ? `requires_env:\n${list.map((e) => `  - ${e}`).join("\n")}` : "requires_env: []";
+}
+
+/** Write a per-harness skill: frontmatter + body, plus a clean copy of the skill's references/. */
+export function writeSkill(outDir: string, frontmatter: string, body: string, skillName = "playaos"): void {
   if (existsSync(outDir)) rmSync(outDir, { recursive: true, force: true });
   mkdirSync(outDir, { recursive: true });
   writeFileSync(join(outDir, "SKILL.md"), `${frontmatter}\n${body}`, "utf8");
-  const refs = join(SKILL_DIR, "references");
+  const refs = join(skillDir(skillName), "references");
   if (existsSync(refs)) cpSync(refs, join(outDir, "references"), { recursive: true });
 }
