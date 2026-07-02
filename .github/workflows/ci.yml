@@ -67,3 +67,5 @@ jobs:
       - run: pnpm build
 
       - run: pnpm export
+
+      - run: pnpm pack:skills

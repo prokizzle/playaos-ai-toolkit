@@ -7,7 +7,17 @@
     "playaos": "./dist/index.js"
   },
   "main": "./dist/index.js",
-  "files": ["dist"],
+  "files": ["dist/index.js"],
+  "keywords": ["burning-man", "playa", "camp", "playaos", "cli", "ai-agent", "skill", "mcp"],
+  "homepage": "https://github.com/playaos/ai-toolkit#readme",
+  "bugs": "https://github.com/playaos/ai-toolkit/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/playaos/ai-toolkit.git"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "dev": "tsup --watch",
     "build": "tsup",
@@ -16,7 +26,9 @@
     "test:watch": "vitest",
     "export:hermes": "tsx build/export-hermes.ts",
     "export:openclaw": "tsx build/export-openclaw.ts",
-    "export": "pnpm export:hermes && pnpm export:openclaw"
+    "export": "pnpm export:hermes && pnpm export:openclaw",
+    "pack:skills": "node scripts/pack-skills.mjs",
+    "prepublishOnly": "pnpm build"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

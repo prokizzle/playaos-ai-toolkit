@@ -1,0 +1,60 @@
+name: Release
+
+# Dormant until launch: fires only when a maintainer pushes a version tag
+# (e.g. `git tag v0.1.0 && git push origin v0.1.0`). Publishes @playaos/cli to
+# npm and attaches the exported agent-skill bundles to the GitHub release.
+#
+# Prerequisites (set once, at launch):
+#   - repo secret NPM_TOKEN — an npm automation token with publish rights to the
+#     @playaos scope. Without it the publish step fails (nothing is published).
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write # create the GitHub release + upload skill bundles
+  id-token: write # npm provenance
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.33.0"
+
+jobs:
+  release:
+    name: Publish CLI + skill bundles
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          registry-url: "https://registry.npmjs.org"
+
+      - run: pnpm install --frozen-lockfile
+
+      # Re-verify on the tagged commit before anything leaves the repo.
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm export
+      - run: pnpm pack:skills
+
+      - name: Publish @playaos/cli to npm
+        run: npm publish --access public --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Create GitHub release with skill bundles
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" dist/bundles/*.tar.gz --generate-notes --title "${GITHUB_REF_NAME}"

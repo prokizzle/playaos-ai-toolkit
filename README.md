@@ -76,10 +76,17 @@ re-implement only the slices they need.
 
 ### Skill pack
 
-`skills/playaos/SKILL.md` is the canonical, hand-edited skill. `build/skill.ts` parses its
-frontmatter, and `build/export-hermes.ts` / `build/export-openclaw.ts` re-emit per-harness
-variants into `dist/hermes/...` and `dist/openclaw/...`. The `dist/` copies are generated —
-never edit them by hand.
+Two hand-edited skills live under `skills/`:
+
+- **`playaos`** — the full camp skill (members, applications, dues, shifts + the public
+  gift layer). Needs a camp key (`PLAYAOS_API_KEY`).
+- **`playaos-public`** — the no-key public gift-layer skill (`requires_env: []`): events,
+  art, packing list + catalog, directory, marketplace search, plus the optional
+  `PLAYAOS_USER_KEY` writes. Built for zero-setup distribution.
+
+`build/skill.ts` parses their frontmatter, and `build/export-hermes.ts` /
+`build/export-openclaw.ts` re-emit per-harness variants of **both** into `dist/hermes/...`
+and `dist/openclaw/...`. The `dist/` copies are generated — never edit them by hand.
 
 ---
 
@@ -126,6 +133,48 @@ pnpm install
 pnpm build        # → dist/index.js
 pnpm test
 ```
+
+---
+
+## Distribution
+
+### Install a skill into an AI agent
+
+Generate the per-harness bundles, then hand a skill folder to your agent:
+
+```sh
+pnpm export        # → dist/hermes/... and dist/openclaw/...
+pnpm pack:skills   # → dist/bundles/<harness>-<skill>.tar.gz
+```
+
+Each bundle is a self-contained `SKILL.md` + `references/`. Drop the folder into your
+agent's skills directory:
+
+| Agent | Skill | Bundle |
+|-------|-------|--------|
+| Hermes | camp (needs `PLAYAOS_API_KEY`) | `dist/hermes/productivity/playaos` |
+| Hermes | public (no key) | `dist/hermes/productivity/playaos-public` |
+| OpenClaw / ClawHub | camp | `dist/openclaw/playaos` |
+| OpenClaw / ClawHub | public | `dist/openclaw/playaos-public` |
+
+The `-public` bundle needs no API key — it works the moment the `playaos` CLI is
+installed. At launch, the same bundles are attached to each GitHub release (below) so
+users can install without cloning.
+
+### Publishing (maintainers)
+
+Releases are cut by pushing a version tag; `.github/workflows/release.yml` does the rest:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The workflow re-runs typecheck/test/build/export, publishes `@playaos/cli` to npm
+(`--access public --provenance`), and creates a GitHub release with the skill bundles
+attached. It is **dormant until a tag is pushed** and requires one repo secret:
+
+- `NPM_TOKEN` — an npm automation token with publish rights to the `@playaos` scope.
 
 ---
 
