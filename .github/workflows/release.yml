@@ -1,12 +1,15 @@
 name: Release
 
-# Dormant until launch: fires only when a maintainer pushes a version tag
-# (e.g. `git tag v0.1.0 && git push origin v0.1.0`). Publishes @playaos/cli to
-# npm and attaches the exported agent-skill bundles to the GitHub release.
+# Fires when a maintainer pushes a version tag (e.g. `git tag v0.2.0 && git push
+# origin v0.2.0`). Publishes @playaos/cli to npm via OIDC trusted publishing and
+# attaches the exported agent-skill bundles to the GitHub release.
 #
-# Prerequisites (set once, at launch):
-#   - repo secret NPM_TOKEN — an npm automation token with publish rights to the
-#     @playaos scope. Without it the publish step fails (nothing is published).
+# Auth is tokenless — no NPM_TOKEN. It uses OpenID Connect (the `id-token: write`
+# permission below) against a trusted publisher configured on npmjs.com.
+# Prerequisite (set once): on npmjs.com, add a Trusted Publisher for @playaos/cli
+#   → GitHub Actions, org `playaos`, repo `ai-toolkit`, workflow `release.yml`.
+# Requires npm >= 11.5.1 and Node >= 22.14 (both satisfied below); provenance is
+# generated automatically.
 on:
   push:
     tags:
@@ -17,7 +20,7 @@ permissions:
   id-token: write # npm provenance
 
 env:
-  NODE_VERSION: "22"
+  NODE_VERSION: "24" # bundles npm 11.x; OIDC trusted publishing needs npm >= 11.5.1
   PNPM_VERSION: "10.33.0"
 
 jobs:
@@ -49,10 +52,13 @@ jobs:
       - run: pnpm export
       - run: pnpm pack:skills
 
+      # Guarantee npm >= 11.5.1 for OIDC trusted publishing (Node's bundled npm can lag).
+      - run: npm install --global npm@latest
+
+      # Tokenless publish via OIDC trusted publishing (see header). No NODE_AUTH_TOKEN:
+      # npm exchanges the workflow's OIDC id-token with the trusted publisher on npmjs.com.
       - name: Publish @playaos/cli to npm
         run: npm publish --access public --provenance
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Create GitHub release with skill bundles
         env:
