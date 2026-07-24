@@ -1,6 +1,6 @@
-import { resolveAuth } from "../lib/auth.js";
-import { apiFetch } from "../lib/http.js";
-import { parseFlags, parseStrict } from "../lib/args.js";
+import type { MemberRole } from "@playaos/api-client";
+import { resolveClient } from "../lib/client.js";
+import { parseFlags, parseIntStrict, parseStrict } from "../lib/args.js";
 import { printOk, die, usageError } from "../lib/output.js";
 
 export async function membersCommand(args: string[]): Promise<void> {
@@ -9,21 +9,23 @@ export async function membersCommand(args: string[]): Promise<void> {
   if (sub === "list") {
     const values = parseFlags(
       rest,
-      { status: { type: "string" }, role: { type: "string" } },
-      "Usage: playaos members list [--status <status>] [--role <role>]",
+      {
+        status: { type: "string" },
+        role: { type: "string" },
+        cursor: { type: "string" },
+        limit: { type: "string" },
+      },
+      "Usage: playaos members list [--status <status>] [--role <role>] [--cursor <c>] [--limit <n>]",
     );
     try {
-      const auth = resolveAuth();
-      const data = await apiFetch({
-        baseUrl: auth.baseUrl,
-        apiKey: auth.apiKey,
-        path: "/members",
-        params: {
-          status: values.status as string | undefined,
-          role: values.role as string | undefined,
-        },
+      const client = resolveClient();
+      const { data, nextCursor } = await client.members.list({
+        status: values.status as string | undefined,
+        role: values.role as MemberRole | undefined,
+        cursor: values.cursor as string | undefined,
+        limit: values.limit ? (parseIntStrict(values.limit as string) ?? undefined) : undefined,
       });
-      printOk(data);
+      printOk(data, { nextCursor });
     } catch (err) {
       die(err);
     }
@@ -39,13 +41,8 @@ export async function membersCommand(args: string[]): Promise<void> {
     }
     const id = positionals[0];
     try {
-      const auth = resolveAuth();
-      const data = await apiFetch({
-        baseUrl: auth.baseUrl,
-        apiKey: auth.apiKey,
-        path: `/members/${encodeURIComponent(id)}`,
-      });
-      printOk(data);
+      const client = resolveClient();
+      printOk(await client.members.get(id));
     } catch (err) {
       die(err);
     }

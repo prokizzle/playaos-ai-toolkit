@@ -1,4 +1,5 @@
-import { ApiError, UsageError } from "./errors.js";
+import { ApiClientError } from "@playaos/api-client";
+import { UsageError } from "./errors.js";
 
 export interface ErrorBody {
   ok: false;
@@ -13,7 +14,8 @@ export interface ErrorBody {
 export interface OkBody<T = unknown> {
   ok: true;
   data: T;
-  // Reserved for cursor pagination once the API supports it (PLA-779). Unset in M0.
+  // Cursor pagination (PLA-779): camp list commands set this from the API's Paginated
+  // envelope (a token, or null on the last page). Pass it back as --cursor for the next page.
   nextCursor?: string | null;
 }
 
@@ -28,7 +30,7 @@ export function mapError(err: unknown): MappedError {
     return { exitCode: 2, body: { ok: false, error: { code: "usage", message: err.message } } };
   }
 
-  if (err instanceof ApiError) {
+  if (err instanceof ApiClientError) {
     if (err.status === 401 || err.status === 403) {
       return {
         exitCode: 3,

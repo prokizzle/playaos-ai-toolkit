@@ -90,13 +90,16 @@ Failure (stderr):
 
 Parse `data` on exit 0. On a non-zero exit, read `error.code` and `error.message`.
 
+## Pagination & filters
+
+- `dues list --status` and `shifts list --open` filter **server-side** — only the matching
+  rows cross the wire.
+- Camp list commands (`members`, `applications`, `dues`, `shifts`) support cursor
+  **pagination**: pass `--limit <n>` (1–100) and page with `--cursor <c>`. Each response
+  includes `nextCursor` (a token, or `null` on the last page) — feed it back as `--cursor`.
+
 ## Known limitations (M0)
 
-- `dues list --status` and `shifts list --open` filter **client-side**: the CLI fetches
-  the full list and filters locally, because the API does not yet expose those filters
-  (tracked in PLA-777 and PLA-778). Results are correct but the full list crosses the wire.
-- **No pagination.** List commands return the entire set; there are no `--limit`/`--cursor`
-  flags yet (PLA-779).
 - **Camp commands are read-only.** Camp write actions (approve applicant, shift signup,
   collect dues, send email) land in M1 behind a `PLAYAOS_ALLOW_WRITES` gate. Public
   gift-layer writes (marketplace post, packing vote/add) are available now via `PLAYAOS_USER_KEY`.

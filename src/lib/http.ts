@@ -1,14 +1,10 @@
-import { ApiError } from "./errors.js";
+import { ApiClientError } from "@playaos/api-client";
 
 export interface BaseFetchOptions {
   baseUrl: string;
-  /** Path under the API prefix, e.g. "/org" or "/playa/events". */
+  /** Path under the API prefix, e.g. "/playa/events" or "/directory". */
   path: string;
   params?: Record<string, string | number | boolean | undefined>;
-}
-
-export interface ApiFetchOptions extends BaseFetchOptions {
-  apiKey: string;
 }
 
 /**
@@ -32,7 +28,12 @@ function buildUrl(baseUrl: string, prefix: string, path: string, params?: BaseFe
   return url.toString();
 }
 
-/** Turn a non-ok Response into a thrown ApiError, parsing the `{ error, code }` body. */
+/**
+ * Turn a non-ok Response into a thrown `ApiClientError` (from @playaos/api-client),
+ * parsing the `{ error, code }` body and the `Retry-After` header. The
+ * authenticated `/api/v1` commands get this same error type from the client
+ * itself; these public helpers reuse it so the whole CLI has one error shape.
+ */
 async function throwApiError(res: Response): Promise<never> {
   let body: { error?: string; code?: string } = {};
   try {
@@ -42,28 +43,15 @@ async function throwApiError(res: Response): Promise<never> {
   }
   const retryHeader = res.headers?.get?.("retry-after")?.trim();
   const retryAfter = retryHeader && /^\d+$/.test(retryHeader) ? parseInt(retryHeader, 10) : undefined;
-  throw new ApiError(res.status, body.code ?? "UNKNOWN", body.error ?? res.statusText, retryAfter);
-}
-
-/**
- * Authenticated GET against the PlayaOS REST API. The CLI calls the API
- * directly rather than through @playaos/api-client (PLA-775); this helper is
- * the single place that knows the wire format: `/api/v1` prefix, Bearer auth,
- * and `{ error, code }` error bodies.
- */
-export async function apiFetch<T = unknown>(opts: ApiFetchOptions): Promise<T> {
-  const res = await fetch(buildUrl(opts.baseUrl, "/api/v1", opts.path, opts.params), {
-    headers: { Authorization: `Bearer ${opts.apiKey}` },
-  });
-  if (!res.ok) await throwApiError(res);
-  return res.json() as Promise<T>;
+  throw new ApiClientError(res.status, body.code ?? "UNKNOWN", body.error ?? res.statusText, retryAfter);
 }
 
 /**
  * Anonymous GET against the public gift-layer API (`/api/public/*`). These
  * endpoints take no API key — they are IP-rate-limited but need no Bearer — so
  * this helper sends no Authorization header. Backs the public read commands
- * (events, art, packing, directory, marketplace search) (PLA-860).
+ * (events, art, packing, directory, marketplace search) (PLA-860). @playaos/api-client
+ * does not expose these gift-layer endpoints, so the CLI keeps its own helper.
  */
 export async function publicFetch<T = unknown>(opts: BaseFetchOptions): Promise<T> {
   const res = await fetch(buildUrl(opts.baseUrl, "/api/public", opts.path, opts.params));

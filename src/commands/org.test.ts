@@ -32,12 +32,12 @@ afterEach(() => {
 import { orgCommand } from "./org.js";
 
 describe("org get", () => {
-  it("fetches /org and prints data as JSON on success", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: "org-1", name: "Camp Test" }) });
+  it("fetches /api/v1/org and prints the bare object as data on success", async () => {
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ name: "Camp X" }) });
     await orgCommand(["get"]);
     const result = JSON.parse(stdout);
     expect(result.ok).toBe(true);
-    expect(result.data.name).toBe("Camp Test");
+    expect(result.data.name).toBe("Camp X");
     expect(mockFetch.mock.calls[0][0]).toBe("https://api.test/api/v1/org");
   });
 

@@ -15,11 +15,11 @@ playaos <command> [subcommand] [flags]
 
 Camp commands (require PLAYAOS_API_KEY):
   org get
-  members list [--status <s>] [--role <r>]
+  members list [--status <s>] [--role <r>] [--cursor <c>] [--limit <n>]
   members get <id>
-  applications list [--status <s>] [--year <y>]
-  dues list [--user <id>] [--year <y>] [--status <paymentStatus>]
-  shifts list [--year <y>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open]
+  applications list [--status <s>] [--year <y>] [--cursor <c>] [--limit <n>]
+  dues list [--user <id>] [--year <y>] [--status <unpaid|partial|paid>] [--cursor <c>] [--limit <n>]
+  shifts list [--year <y>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open] [--cursor <c>] [--limit <n>]
 
 Public commands (no API key):
   events list
@@ -34,7 +34,8 @@ Public write commands (require PLAYAOS_USER_KEY, a personal pk_user_* key):
   packing vote --item <catalogItemId> (--up | --down)
   packing add --name <n> --category <c> [--qty <n>]
 
-Output is JSON: { "ok": true, "data": ... } on success (stdout);
+Output is JSON: { "ok": true, "data": ... } on success (stdout); camp list commands
+also return { "nextCursor": <string|null> } — pass it back as --cursor for the next page.
 { "ok": false, "error": { "code", "message", "status" } } on failure (stderr).
 
 Auth:
@@ -42,8 +43,6 @@ Auth:
   PLAYAOS_USER_KEY=pk_user_*   (from https://playaos.app/dashboard/developer; public write commands)
   PLAYAOS_API_URL=https://...  (default https://api.playaos.app)
 
-Note: 'dues --status' and 'shifts --open' filter client-side (PLA-777/778);
-list pagination is not yet available (PLA-779).
 `.trim();
 
 export async function route(args: string[]): Promise<void> {

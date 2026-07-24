@@ -27,11 +27,12 @@ playaos org get
 List camp members. All flags optional.
 
 ```sh
-playaos members list [--status <status>] [--role <role>]
+playaos members list [--status <status>] [--role <role>] [--cursor <c>] [--limit <n>]
 ```
 
 - `--role` accepts `member`, `admin`, `applicant`, or `super_admin`.
 - `--status` filters by member status.
+- `--cursor`/`--limit` page the results (see [Pagination](#pagination)).
 
 ### `playaos members get <id>`
 
@@ -46,37 +47,36 @@ playaos members get abc-123
 List membership applications.
 
 ```sh
-playaos applications list [--status <status>] [--year <year>]
+playaos applications list [--status <status>] [--year <year>] [--cursor <c>] [--limit <n>]
 ```
 
 - `--status` accepts `draft`, `pending`, `invite_sent`, `interview_scheduled`,
   `interviewed`, `approved`, `waitlisted`, `rejected`.
 - `--year` filters by application year (e.g. `2025`).
+- `--cursor`/`--limit` page the results (see [Pagination](#pagination)).
 
 ### `playaos dues list`
 
 List dues rows (per member, per year): `paymentStatus`, `amountOwed`, `amountPaid`, `balance`.
 
 ```sh
-playaos dues list [--user <uuid>] [--year <year>] [--status <paymentStatus>]
+playaos dues list [--user <uuid>] [--year <year>] [--status <unpaid|partial|paid>] [--cursor <c>] [--limit <n>]
 ```
 
-- `--user` and `--year` are server-side filters.
-- `--status` is a **client-side** filter on `paymentStatus` (case-insensitive). The CLI
-  fetches the full list and filters locally, because the API has no server-side dues
-  status filter yet (PLA-777).
+- `--user`, `--year`, and `--status` (`paymentStatus`) are all server-side filters.
+- `--cursor`/`--limit` page the results (see [Pagination](#pagination)).
 
 ### `playaos shifts list`
 
 List shifts with their type and signup list.
 
 ```sh
-playaos shifts list [--year <year>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open]
+playaos shifts list [--year <year>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open] [--cursor <c>] [--limit <n>]
 ```
 
-- `--year`, `--from`, `--to`, and `--published` (published shifts only) are server-side filters.
-- `--open` is a **client-side** filter: keeps shifts where `maxSlots` exceeds the number of
-  signups (a null `maxSlots` is treated as unbounded). The API has no open-slot filter yet (PLA-778).
+- `--year`, `--from`, `--to`, `--published` (published shifts only), and `--open`
+  (shifts with at least one open slot) are all server-side filters.
+- `--cursor`/`--limit` page the results (see [Pagination](#pagination)).
 
 ## Public commands (no API key)
 
@@ -180,4 +180,11 @@ playaos packing add --name <name> --category <category> [--qty <n>]
 - Success prints `{ "ok": true, "data": <array|object> }` to stdout.
 - Failure prints `{ "ok": false, "error": { "code", "message", "status" } }` to stderr.
 - An unknown command, unknown flag, valueless flag, or stray positional is a usage error (exit 2).
-- List commands return the full set; pagination (`--limit`/`--cursor`) is not yet available (PLA-779).
+
+## Pagination
+
+Camp list commands (`members`, `applications`, `dues`, `shifts`) are cursor-paginated:
+
+- `--limit <n>` caps the page size (1–100, default 50).
+- Each response includes `nextCursor` — a token, or `null` on the last page.
+- Pass that token back as `--cursor <c>` to fetch the next page.

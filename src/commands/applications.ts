@@ -1,6 +1,6 @@
-import { resolveAuth } from "../lib/auth.js";
-import { apiFetch } from "../lib/http.js";
-import { parseFlags } from "../lib/args.js";
+import type { ApplicationStatus } from "@playaos/api-client";
+import { resolveClient } from "../lib/client.js";
+import { parseFlags, parseIntStrict } from "../lib/args.js";
 import { printOk, die, usageError } from "../lib/output.js";
 
 export async function applicationsCommand(args: string[]): Promise<void> {
@@ -10,21 +10,23 @@ export async function applicationsCommand(args: string[]): Promise<void> {
   }
   const values = parseFlags(
     rest,
-    { status: { type: "string" }, year: { type: "string" } },
-    "Usage: playaos applications list [--status <status>] [--year <year>]",
+    {
+      status: { type: "string" },
+      year: { type: "string" },
+      cursor: { type: "string" },
+      limit: { type: "string" },
+    },
+    "Usage: playaos applications list [--status <status>] [--year <year>] [--cursor <c>] [--limit <n>]",
   );
   try {
-    const auth = resolveAuth();
-    const data = await apiFetch({
-      baseUrl: auth.baseUrl,
-      apiKey: auth.apiKey,
-      path: "/applications",
-      params: {
-        status: values.status as string | undefined,
-        year: values.year ? parseInt(values.year as string, 10) : undefined,
-      },
+    const client = resolveClient();
+    const { data, nextCursor } = await client.applications.list({
+      status: values.status as ApplicationStatus | undefined,
+      year: values.year ? (parseIntStrict(values.year as string) ?? undefined) : undefined,
+      cursor: values.cursor as string | undefined,
+      limit: values.limit ? (parseIntStrict(values.limit as string) ?? undefined) : undefined,
     });
-    printOk(data);
+    printOk(data, { nextCursor });
   } catch (err) {
     die(err);
   }

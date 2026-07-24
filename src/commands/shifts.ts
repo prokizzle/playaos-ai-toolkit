@@ -1,12 +1,6 @@
-import { resolveAuth } from "../lib/auth.js";
-import { apiFetch } from "../lib/http.js";
-import { parseFlags } from "../lib/args.js";
+import { resolveClient } from "../lib/client.js";
+import { parseFlags, parseIntStrict } from "../lib/args.js";
 import { printOk, die, usageError } from "../lib/output.js";
-
-interface ShiftRow {
-  maxSlots?: number | null;
-  shiftSignups?: unknown[];
-}
 
 export async function shiftsCommand(args: string[]): Promise<void> {
   const [sub, ...rest] = args;
@@ -21,28 +15,24 @@ export async function shiftsCommand(args: string[]): Promise<void> {
       to: { type: "string" },
       published: { type: "boolean" },
       open: { type: "boolean" },
+      cursor: { type: "string" },
+      limit: { type: "string" },
     },
-    "Usage: playaos shifts list [--year <year>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open]",
+    "Usage: playaos shifts list [--year <year>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open] [--cursor <c>] [--limit <n>]",
   );
   try {
-    const auth = resolveAuth();
-    const rows = await apiFetch<ShiftRow[]>({
-      baseUrl: auth.baseUrl,
-      apiKey: auth.apiKey,
-      path: "/shifts",
-      params: {
-        year: values.year ? parseInt(values.year as string, 10) : undefined,
-        fromDate: values.from as string | undefined,
-        toDate: values.to as string | undefined,
-        publishedOnly: values.published ? true : undefined,
-      },
+    const client = resolveClient();
+    // --open now filters server-side via the client's openOnly param (PLA-778).
+    const { data, nextCursor } = await client.shifts.list({
+      year: values.year ? (parseIntStrict(values.year as string) ?? undefined) : undefined,
+      fromDate: values.from as string | undefined,
+      toDate: values.to as string | undefined,
+      publishedOnly: values.published ? true : undefined,
+      openOnly: values.open ? true : undefined,
+      cursor: values.cursor as string | undefined,
+      limit: values.limit ? (parseIntStrict(values.limit as string) ?? undefined) : undefined,
     });
-    // Client-side filter to shifts with at least one open slot until the API exposes
-    // one server-side (PLA-778). A null maxSlots is treated as unbounded (always open).
-    const data = values.open
-      ? rows.filter((s) => (s.maxSlots ?? Infinity) > (s.shiftSignups?.length ?? 0))
-      : rows;
-    printOk(data);
+    printOk(data, { nextCursor });
   } catch (err) {
     die(err);
   }

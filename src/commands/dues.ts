@@ -1,11 +1,6 @@
-import { resolveAuth } from "../lib/auth.js";
-import { apiFetch } from "../lib/http.js";
-import { parseFlags } from "../lib/args.js";
+import { resolveClient } from "../lib/client.js";
+import { parseFlags, parseIntStrict } from "../lib/args.js";
 import { printOk, die, usageError } from "../lib/output.js";
-
-interface DuesRow {
-  paymentStatus?: string | null;
-}
 
 export async function duesCommand(args: string[]): Promise<void> {
   const [sub, ...rest] = args;
@@ -14,26 +9,26 @@ export async function duesCommand(args: string[]): Promise<void> {
   }
   const values = parseFlags(
     rest,
-    { user: { type: "string" }, year: { type: "string" }, status: { type: "string" } },
-    "Usage: playaos dues list [--user <id>] [--year <year>] [--status <paymentStatus>]",
+    {
+      user: { type: "string" },
+      year: { type: "string" },
+      status: { type: "string" },
+      cursor: { type: "string" },
+      limit: { type: "string" },
+    },
+    "Usage: playaos dues list [--user <id>] [--year <year>] [--status <unpaid|partial|paid>] [--cursor <c>] [--limit <n>]",
   );
   try {
-    const auth = resolveAuth();
-    const rows = await apiFetch<DuesRow[]>({
-      baseUrl: auth.baseUrl,
-      apiKey: auth.apiKey,
-      path: "/dues",
-      params: {
-        userId: values.user as string | undefined,
-        year: values.year ? parseInt(values.year as string, 10) : undefined,
-      },
+    const client = resolveClient();
+    // --status now filters server-side via the client's paymentStatus param (PLA-777).
+    const { data, nextCursor } = await client.dues.list({
+      userId: values.user as string | undefined,
+      year: values.year ? (parseIntStrict(values.year as string) ?? undefined) : undefined,
+      paymentStatus: values.status as "unpaid" | "partial" | "paid" | undefined,
+      cursor: values.cursor as string | undefined,
+      limit: values.limit ? (parseIntStrict(values.limit as string) ?? undefined) : undefined,
     });
-    // Client-side filter on paymentStatus until the API exposes one server-side (PLA-777).
-    const status = values.status as string | undefined;
-    const data = status
-      ? rows.filter((r) => (r.paymentStatus ?? "").toLowerCase() === status.toLowerCase())
-      : rows;
-    printOk(data);
+    printOk(data, { nextCursor });
   } catch (err) {
     die(err);
   }

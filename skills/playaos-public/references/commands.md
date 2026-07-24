@@ -116,4 +116,4 @@ playaos packing add --name <name> --category <category> [--qty <n>]
 - Success prints `{ "ok": true, "data": <array|object> }` to stdout.
 - Failure prints `{ "ok": false, "error": { "code", "message", "status" } }` to stderr.
 - An unknown command, unknown flag, valueless flag, or stray positional is a usage error (exit 2).
-- List commands return the full set; pagination (`--limit`/`--cursor`) is not yet available for most lists (PLA-779).
+- Public list commands return the full set; filter client-side.

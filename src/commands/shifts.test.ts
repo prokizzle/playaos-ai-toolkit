@@ -23,24 +23,29 @@ afterEach(() => {
   mockFetch.mockReset();
 });
 
+/** A @playaos/api-client Paginated<T> envelope response. */
+function page(data: unknown[], nextCursor: string | null = null) {
+  return { ok: true, json: async () => ({ data, nextCursor }) };
+}
+
 import { shiftsCommand } from "./shifts.js";
 
 describe("shifts list", () => {
-  it("fetches /shifts and returns the list", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => [{ id: "s1", maxSlots: 3, shiftSignups: [] }] });
+  it("fetches /api/v1/shifts and returns the envelope data", async () => {
+    mockFetch.mockResolvedValueOnce(page([{ id: "s1" }]));
     await shiftsCommand(["list"]);
     expect(JSON.parse(stdout).data).toHaveLength(1);
     expect(mockFetch.mock.calls[0][0]).toBe("https://api.test/api/v1/shifts");
   });
 
   it("passes --published as publishedOnly=true", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => [] });
+    mockFetch.mockResolvedValueOnce(page([]));
     await shiftsCommand(["list", "--published"]);
     expect(mockFetch.mock.calls[0][0]).toContain("publishedOnly=true");
   });
 
   it("passes --year, --from, --to as query params", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => [] });
+    mockFetch.mockResolvedValueOnce(page([]));
     await shiftsCommand(["list", "--year", "2025", "--from", "2025-08-01", "--to", "2025-08-31"]);
     const url = mockFetch.mock.calls[0][0] as string;
     expect(url).toContain("year=2025");
@@ -48,21 +53,30 @@ describe("shifts list", () => {
     expect(url).toContain("toDate=2025-08-31");
   });
 
-  it("filters to shifts with open slots client-side with --open (not sent to server)", async () => {
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: async () => [
-        { id: "full", maxSlots: 2, shiftSignups: [{ id: "x" }, { id: "y" }] },
-        { id: "open", maxSlots: 3, shiftSignups: [{ id: "z" }] },
-        { id: "nomax", maxSlots: null, shiftSignups: [{ id: "a" }] },
-      ],
-    });
+  it("sends --open server-side as openOnly=true (PLA-778), not filtering client-side", async () => {
+    mockFetch.mockResolvedValueOnce(page([{ id: "open" }]));
     await shiftsCommand(["list", "--open"]);
-    const ids = JSON.parse(stdout).data.map((s: { id: string }) => s.id);
-    expect(ids).toContain("open");
-    expect(ids).toContain("nomax");
-    expect(ids).not.toContain("full");
-    expect(mockFetch.mock.calls[0][0]).not.toContain("open");
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("openOnly=true");
+    // The server does the filtering now: the CLI returns exactly what it received.
+    expect(JSON.parse(stdout).data).toHaveLength(1);
+  });
+
+  it("emits nextCursor and forwards --cursor and --limit for pagination", async () => {
+    mockFetch.mockResolvedValueOnce(page([{ id: "s2" }], "next-page-token"));
+    await shiftsCommand(["list", "--cursor", "c-abc", "--limit", "25"]);
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("cursor=c-abc");
+    expect(url).toContain("limit=25");
+    expect(JSON.parse(stdout).nextCursor).toBe("next-page-token");
+  });
+
+  it("skips a non-numeric --year rather than sending NaN", async () => {
+    mockFetch.mockResolvedValueOnce(page([]));
+    await shiftsCommand(["list", "--year", "abc"]);
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).not.toContain("year");
+    expect(url).not.toContain("NaN");
   });
 
   it("exits 2 on unknown subcommand", async () => {

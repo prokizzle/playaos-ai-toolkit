@@ -1,5 +1,4 @@
-import { resolveAuth } from "../lib/auth.js";
-import { apiFetch } from "../lib/http.js";
+import { resolveClient } from "../lib/client.js";
 import { printOk, die, usageError } from "../lib/output.js";
 
 export async function orgCommand(args: string[]): Promise<void> {
@@ -11,9 +10,8 @@ export async function orgCommand(args: string[]): Promise<void> {
     usageError(`playaos org get takes no arguments. Got: ${rest.join(" ")}`);
   }
   try {
-    const auth = resolveAuth();
-    const data = await apiFetch({ baseUrl: auth.baseUrl, apiKey: auth.apiKey, path: "/org" });
-    printOk(data);
+    const client = resolveClient();
+    printOk(await client.org.get());
   } catch (err) {
     die(err);
   }

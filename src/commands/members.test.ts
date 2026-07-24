@@ -29,11 +29,16 @@ afterEach(() => {
   mockFetch.mockReset();
 });
 
+/** A @playaos/api-client Paginated<T> envelope response. */
+function page(data: unknown[], nextCursor: string | null = null) {
+  return { ok: true, json: async () => ({ data, nextCursor }) };
+}
+
 import { membersCommand } from "./members.js";
 
 describe("members list", () => {
-  it("fetches /members and returns the list", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => [{ id: "m1", email: "a@b.com" }] });
+  it("fetches /api/v1/members and returns the envelope data", async () => {
+    mockFetch.mockResolvedValueOnce(page([{ id: "m1", email: "a@b.com" }]));
     await membersCommand(["list"]);
     const result = JSON.parse(stdout);
     expect(result.ok).toBe(true);
@@ -42,17 +47,26 @@ describe("members list", () => {
   });
 
   it("passes status and role filters as query params", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => [] });
+    mockFetch.mockResolvedValueOnce(page([]));
     await membersCommand(["list", "--status", "active", "--role", "admin"]);
     const url = mockFetch.mock.calls[0][0] as string;
     expect(url).toContain("status=active");
     expect(url).toContain("role=admin");
   });
+
+  it("emits nextCursor and forwards --cursor and --limit for pagination (PLA-779)", async () => {
+    mockFetch.mockResolvedValueOnce(page([{ id: "m2" }], "next-page-token"));
+    await membersCommand(["list", "--cursor", "c-abc", "--limit", "25"]);
+    const url = mockFetch.mock.calls[0][0] as string;
+    expect(url).toContain("cursor=c-abc");
+    expect(url).toContain("limit=25");
+    expect(JSON.parse(stdout).nextCursor).toBe("next-page-token");
+  });
 });
 
 describe("members get", () => {
   it("fetches a single member by id", async () => {
-    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: "m1", email: "a@b.com" }) });
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ id: "m1" }) });
     await membersCommand(["get", "m1"]);
     expect(JSON.parse(stdout).data.id).toBe("m1");
     expect(mockFetch.mock.calls[0][0]).toBe("https://api.test/api/v1/members/m1");

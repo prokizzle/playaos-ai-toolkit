@@ -8,6 +8,9 @@ importers:
 
   .:
     devDependencies:
+      '@playaos/api-client':
+        specifier: ^0.12.0
+        version: 0.12.0
       '@types/node':
         specifier: ^22.0.0
         version: 22.19.21
@@ -368,6 +371,14 @@ packages:
 
   '@oxc-project/types@0.133.0':
     resolution: {integrity: sha512-KzkdCd6Uxqnf6l3HOw1xfatAlUURA0g14cvBYFyJ5SaNOQbOUvBr9PKArcPcrNIeRsBdgcUzOGrhKveVpvOIGA==}
+
+  '@playaos/api-client@0.12.0':
+    resolution: {integrity: sha512-0SrBD6PZ2zYMbR3HtYcRbLFpDfzMoB1svcwpzaqmy5oXty4I2I/xPYubjbnDZCbsGTHbJi8RQli1WguFIdwGWw==}
+    peerDependencies:
+      zod: ^4.4.3
+    peerDependenciesMeta:
+      zod:
+        optional: true
 
   '@rolldown/binding-android-arm64@1.0.3':
     resolution: {integrity: sha512-454rs7jHngixp/NMxd5srYD57OnzSlZ/eFTETjORQHLwJG1lRtmNOJcBerZlfu4GjKqeq8aCCIQrMdHyhI51Hw==}
@@ -1294,6 +1305,8 @@ snapshots:
     optional: true
 
   '@oxc-project/types@0.133.0': {}
+
+  '@playaos/api-client@0.12.0': {}
 
   '@rolldown/binding-android-arm64@1.0.3':
     optional: true
