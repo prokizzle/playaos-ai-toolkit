@@ -112,6 +112,7 @@ playaos reports summary                          # dues/shifts/applications roll
 playaos commitments list                         # commitment definitions (per org + year)
 playaos waivers active                           # this year's active waiver
 playaos waivers status --application <id>        # has an application signed the waiver
+playaos waivers signed-pdf <signatureId>         # download URL for a signed waiver PDF
 playaos payments page <memberId>                 # a member's payment page/link
 ```
 

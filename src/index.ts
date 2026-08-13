@@ -34,6 +34,7 @@ Camp commands (require PLAYAOS_API_KEY):
   commitments list
   waivers active
   waivers status --application <id>
+  waivers signed-pdf <signatureId> [--application <id>]
   payments page <memberId> [--dues-collection <id>]
 
 Public commands (no API key):

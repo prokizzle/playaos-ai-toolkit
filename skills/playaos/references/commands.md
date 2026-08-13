@@ -9,7 +9,7 @@
 | `PLAYAOS_API_URL` | No | `https://api.playaos.app` | API base URL |
 
 Most camp commands send `Authorization: Bearer $PLAYAOS_API_KEY` to `$PLAYAOS_API_URL/api/v1/*`.
-A few (`commitments list`, `waivers active`, `waivers status`) instead use the API's
+A few (`commitments list`, `waivers active`, `waivers status`, `waivers signed-pdf`) instead use the API's
 embed surface: `X-Camp-Key: $PLAYAOS_API_KEY` header plus a `camp_key` query param, to
 `$PLAYAOS_API_URL/api/embed/v1/*` — same camp key, different wire format, invisible from
 the CLI's output contract either way.
@@ -170,6 +170,17 @@ playaos waivers status --application <applicationId>
 - `--application` is required. (The member-self variant, scoped by a personal access
   token instead of an application id, isn't reachable from this CLI — it needs an
   auth flow this CLI doesn't have.)
+
+### `playaos waivers signed-pdf`
+
+A short-lived download URL for a completed waiver signature's PDF. Get `signatureId`
+from `waivers status`'s response once signed.
+
+```sh
+playaos waivers signed-pdf <signatureId> [--application <applicationId>]
+```
+
+- `<signatureId>` is required.
 
 ### `playaos payments page`
 
