@@ -12,6 +12,11 @@ Camp commands send `Authorization: Bearer $PLAYAOS_API_KEY` to `$PLAYAOS_API_URL
 Public **read** commands need no key — they hit `$PLAYAOS_API_URL/api/public/*` anonymously.
 Public **write** commands send `Authorization: Bearer $PLAYAOS_USER_KEY` to `$PLAYAOS_API_URL/api/public/*`, acting as your gift-layer account.
 
+**Camp commands are read-only in this CLI.** Camp writes (approve applicant, shift signup,
+collect dues, send email) go through the MCP surface (ADR 072) rather than a
+`PLAYAOS_ALLOW_WRITES` CLI gate. Public gift-layer writes (marketplace post, packing
+vote/add) are available now via `PLAYAOS_USER_KEY`.
+
 ## Camp commands (require `PLAYAOS_API_KEY`)
 
 ### `playaos org get`
