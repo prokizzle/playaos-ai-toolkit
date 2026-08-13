@@ -109,6 +109,10 @@ playaos applications list --status pending        # applications by status/year
 playaos dues list --status unpaid                # dues rows
 playaos shifts list --open                       # shifts with open slots (see bug note)
 playaos reports summary                          # dues/shifts/applications rollup
+playaos commitments list                         # commitment definitions (per org + year)
+playaos waivers active                           # this year's active waiver
+playaos waivers status --application <id>        # has an application signed the waiver
+playaos payments page <memberId>                 # a member's payment page/link
 ```
 
 ## Error handling

@@ -8,7 +8,11 @@
 | `PLAYAOS_USER_KEY` | Public write commands only | — | Personal account key (`pk_user_*`) from https://playaos.app/dashboard/developer |
 | `PLAYAOS_API_URL` | No | `https://api.playaos.app` | API base URL |
 
-Camp commands send `Authorization: Bearer $PLAYAOS_API_KEY` to `$PLAYAOS_API_URL/api/v1/*`.
+Most camp commands send `Authorization: Bearer $PLAYAOS_API_KEY` to `$PLAYAOS_API_URL/api/v1/*`.
+A few (`commitments list`, `waivers active`, `waivers status`) instead use the API's
+embed surface: `X-Camp-Key: $PLAYAOS_API_KEY` header plus a `camp_key` query param, to
+`$PLAYAOS_API_URL/api/embed/v1/*` — same camp key, different wire format, invisible from
+the CLI's output contract either way.
 Public **read** commands need no key — they hit `$PLAYAOS_API_URL/api/public/*` anonymously.
 Public **write** commands send `Authorization: Bearer $PLAYAOS_USER_KEY` to `$PLAYAOS_API_URL/api/public/*`, acting as your gift-layer account.
 
@@ -137,6 +141,46 @@ playaos reports summary [--year <year>]
 - Each of the three sub-objects follows cursor pagination internally (up to 50 pages of
   100 rows) to give a complete rollup, not just the first page. `truncated: true` means
   that cap was hit — treat the counts as a lower bound in that case.
+
+### `playaos commitments list`
+
+Admin-configured commitment definitions (per org + year) — the fields the apply form
+renders and validates against.
+
+```sh
+playaos commitments list
+```
+
+### `playaos waivers active`
+
+The active liability waiver for the org's current year.
+
+```sh
+playaos waivers active
+```
+
+### `playaos waivers status`
+
+Whether a given application has signed the active waiver.
+
+```sh
+playaos waivers status --application <applicationId>
+```
+
+- `--application` is required. (The member-self variant, scoped by a personal access
+  token instead of an application id, isn't reachable from this CLI — it needs an
+  auth flow this CLI doesn't have.)
+
+### `playaos payments page`
+
+The payment page/link for a specific member's dues.
+
+```sh
+playaos payments page <memberId> [--dues-collection <collectionId>]
+```
+
+- `<memberId>` is required. `--dues-collection` scopes to a specific dues collection;
+  omit for the member's current one.
 
 ## Public commands (no API key)
 

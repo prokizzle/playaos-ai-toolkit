@@ -11,6 +11,9 @@ import { marketplaceCommand } from "./commands/marketplace.js";
 import { setupCommand } from "./commands/setup.js";
 import { authCommand } from "./commands/auth.js";
 import { reportsCommand } from "./commands/reports.js";
+import { commitmentsCommand } from "./commands/commitments.js";
+import { waiversCommand } from "./commands/waivers.js";
+import { paymentsCommand } from "./commands/payments.js";
 import { usageError } from "./lib/output.js";
 
 const USAGE = `
@@ -28,6 +31,10 @@ Camp commands (require PLAYAOS_API_KEY):
   dues list [--user <id>] [--year <y>] [--status <unpaid|partial|paid>] [--cursor <c>] [--limit <n>]
   shifts list [--year <y>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open] [--cursor <c>] [--limit <n>]
   reports summary [--year <y>]     dues/shifts/applications rollup (paginates internally)
+  commitments list
+  waivers active
+  waivers status --application <id>
+  payments page <memberId> [--dues-collection <id>]
 
 Public commands (no API key):
   events list
@@ -83,6 +90,12 @@ export async function route(args: string[]): Promise<void> {
       return authCommand(rest);
     case "reports":
       return reportsCommand(rest);
+    case "commitments":
+      return commitmentsCommand(rest);
+    case "waivers":
+      return waiversCommand(rest);
+    case "payments":
+      return paymentsCommand(rest);
     case "help":
     case "--help":
     case "-h":

@@ -1,16 +1,30 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 
-const { mockOrg, mockMembers, mockApplications, mockDues, mockShifts, mockSetup, mockAuth, mockReports } =
-  vi.hoisted(() => ({
-    mockOrg: vi.fn(),
-    mockMembers: vi.fn(),
-    mockApplications: vi.fn(),
-    mockDues: vi.fn(),
-    mockShifts: vi.fn(),
-    mockSetup: vi.fn(),
-    mockAuth: vi.fn(),
-    mockReports: vi.fn(),
-  }));
+const {
+  mockOrg,
+  mockMembers,
+  mockApplications,
+  mockDues,
+  mockShifts,
+  mockSetup,
+  mockAuth,
+  mockReports,
+  mockCommitments,
+  mockWaivers,
+  mockPayments,
+} = vi.hoisted(() => ({
+  mockOrg: vi.fn(),
+  mockMembers: vi.fn(),
+  mockApplications: vi.fn(),
+  mockDues: vi.fn(),
+  mockShifts: vi.fn(),
+  mockSetup: vi.fn(),
+  mockAuth: vi.fn(),
+  mockReports: vi.fn(),
+  mockCommitments: vi.fn(),
+  mockWaivers: vi.fn(),
+  mockPayments: vi.fn(),
+}));
 
 vi.mock("./commands/org.js", () => ({ orgCommand: mockOrg }));
 vi.mock("./commands/members.js", () => ({ membersCommand: mockMembers }));
@@ -20,6 +34,9 @@ vi.mock("./commands/shifts.js", () => ({ shiftsCommand: mockShifts }));
 vi.mock("./commands/setup.js", () => ({ setupCommand: mockSetup }));
 vi.mock("./commands/auth.js", () => ({ authCommand: mockAuth }));
 vi.mock("./commands/reports.js", () => ({ reportsCommand: mockReports }));
+vi.mock("./commands/commitments.js", () => ({ commitmentsCommand: mockCommitments }));
+vi.mock("./commands/waivers.js", () => ({ waiversCommand: mockWaivers }));
+vi.mock("./commands/payments.js", () => ({ paymentsCommand: mockPayments }));
 
 let stdout = "";
 let stderr = "";
@@ -95,6 +112,24 @@ describe("router", () => {
     mockReports.mockResolvedValueOnce(undefined);
     await route(["reports", "summary", "--year", "2025"]);
     expect(mockReports).toHaveBeenCalledWith(["summary", "--year", "2025"]);
+  });
+
+  it("routes commitments to commitmentsCommand", async () => {
+    mockCommitments.mockResolvedValueOnce(undefined);
+    await route(["commitments", "list"]);
+    expect(mockCommitments).toHaveBeenCalledWith(["list"]);
+  });
+
+  it("routes waivers to waiversCommand", async () => {
+    mockWaivers.mockResolvedValueOnce(undefined);
+    await route(["waivers", "active"]);
+    expect(mockWaivers).toHaveBeenCalledWith(["active"]);
+  });
+
+  it("routes payments to paymentsCommand", async () => {
+    mockPayments.mockResolvedValueOnce(undefined);
+    await route(["payments", "page", "member-1"]);
+    expect(mockPayments).toHaveBeenCalledWith(["page", "member-1"]);
   });
 
   it("prints usage on help", async () => {
