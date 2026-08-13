@@ -45,9 +45,10 @@ also return { "nextCursor": <string|null> } — pass it back as --cursor for the
 { "ok": false, "error": { "code", "message", "status" } } on failure (stderr).
 
 Auth:
-  PLAYAOS_API_KEY=pk_live_*    (from https://playaos.app/developer; camp commands only)
-  PLAYAOS_USER_KEY=pk_user_*   (from https://playaos.app/dashboard/developer; public write commands)
-  PLAYAOS_API_URL=https://...  (default https://api.playaos.app)
+  PLAYAOS_API_KEY=pk_live_*/pk_test_*  (from https://app.playaos.app/orgs/<orgId>/developer; camp commands only)
+  PLAYAOS_USER_KEY=pk_user_*           (from https://playaos.app/dashboard/developer; public write commands)
+  PLAYAOS_API_URL=https://...          (default https://api.playaos.app)
+  Run "playaos setup" to print both key-creation URLs for your context.
 
 `.trim();
 

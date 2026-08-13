@@ -96,7 +96,8 @@ and `dist/openclaw/...`. The `dist/` copies are generated — never edit them by
 
 - Node.js >= 20
 - pnpm
-- A PlayaOS API key (`pk_live_*` / `pk_test_*`) from <https://playaos.app/developer>
+- A PlayaOS API key (`pk_live_*` / `pk_test_*`) from `https://app.playaos.app/orgs/<orgId>/developer`
+  (run `playaos setup` after install to print the correct URL for your context)
 
 ### Install (as a tool)
 
