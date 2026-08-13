@@ -9,17 +9,20 @@
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 `@playaos/cli` is a zero-runtime-dependency TypeScript CLI (`playaos`) for querying a
-Burning Man camp through the [PlayaOS](https://playaos.app) REST API — members,
-applications, dues, shifts, and org config. It ships alongside an **AI-agent skill pack**
-generated from the same source, so the same capabilities are available to humans at a
-terminal and to LLM agents.
+Burning Man camp through the [PlayaOS](https://playaos.app) API — members, applications,
+dues, shifts, commitments, waivers, payments, org config, plus a reports rollup, and the
+public gift layer (events, art, packing list, camp directory, marketplace). It ships
+alongside an **AI-agent skill pack** generated from the same source, so the same
+capabilities are available to humans at a terminal and to LLM agents.
 
 Every data command emits a single line of JSON and signals its outcome via exit code — built
 to be driven programmatically. (The exception is `playaos help` / `--help` / `-h`, which
 prints the plain-text usage string to stdout.)
 
-> **Status: M0 (read-only).** Write actions (approve applicant, shift signup, collect dues,
-> send email) are planned for M1 behind a `PLAYAOS_ALLOW_WRITES` gate.
+> **Status: read-only by design (ADR 072).** The MCP server (`@playaos/mcp`, in the
+> `playa-os` repo) is the primary agent surface and owns writes; this CLI is a thin,
+> read-only ops wrapper over `@playaos/api-client` — see
+> [Project Architecture](#project-architecture).
 
 ---
 
@@ -32,7 +35,7 @@ prints the plain-text usage string to stdout.)
 | Package manager | pnpm (frozen lockfile in CI) |
 | Bundler | [tsup](https://tsup.egoist.dev/) — single `dist/index.js` with shebang |
 | Tests | [Vitest](https://vitest.dev/) |
-| Runtime dependencies | **none** (Node built-ins only: `node:util`, `fetch`, `node:fs`) |
+| Runtime dependencies | **none** — `@playaos/api-client` is a devDependency, bundled at build time (Node built-ins + `fetch` at runtime) |
 | CI | GitHub Actions (self-hosted), Graphite CI optimizer |
 
 ---
@@ -47,39 +50,59 @@ Two products are built from one source tree:
                  └────────────┬────────────┘
                               ▼
                  ┌─────────────────────────┐
-                 │  src/commands/<name>.ts  │  thin: validate → fetch → filter → print
-                 └──┬────────┬────────┬─────┘
-                    ▼        ▼        ▼
-            lib/args.ts  lib/auth.ts  lib/http.ts ──► PlayaOS REST API (/api/v1)
-                    │        │        │
-                    └────────┴────► lib/output.ts  ──► JSON envelope + exit code
+                 │  src/commands/<name>.ts  │  thin: validate → fetch → print
+                 └──┬─────────────┬─────────┘
+                    ▼             ▼
+         lib/client.ts       lib/http.ts        (camp / public split, see below)
+                    │             │
+                    └──────┬──────┘
+                           ▼
+                     lib/output.ts  ──► JSON envelope + exit code
 ```
 
 **Per-invocation flow** in each command:
 
 1. Validate subcommand, then `parseFlags` / `parseStrict` (`src/lib/args.ts`, strict)
-2. `resolveAuth()` (`src/lib/auth.ts`)
-3. `apiFetch()` (`src/lib/http.ts`)
-4. Optional **client-side** filter (M0 stopgap)
-5. `printOk(data)` on success; `die(err)` in the catch
+2. Resolve auth and fetch — see the camp/public split below
+3. `printOk(data)` on success; `die(err)` in the catch
 
-The three `lib/` helpers are the single choke-points for their concern:
+Commands split into two families depending on which surface they talk to:
 
-- **`lib/auth.ts`** — resolves `PLAYAOS_API_KEY` + `PLAYAOS_API_URL`; redacts the key from
-  any serialized output.
-- **`lib/http.ts`** — the only code that knows the wire format (`/api/v1` prefix, Bearer
-  auth, `{ error, code }` bodies, `Retry-After`). Throws `ApiError`.
+- **Camp commands** (`org`, `members`, `applications`, `dues`, `shifts`, `reports`,
+  `commitments`, `waivers`, `payments`) go through `lib/client.ts`'s `resolveClient()`,
+  which hands `PLAYAOS_API_KEY` to `@playaos/api-client` — **the only package that knows
+  the camp wire format**. Most of these hit `/api/v1/*` with `Authorization: Bearer`;
+  `commitments`/`waivers` hit the client's embed surface (`/api/embed/v1/*` with an
+  `X-Camp-Key` header + `camp_key` query param) instead — same camp key, different wire
+  shape, invisible from this CLI's output contract either way.
+- **Public gift-layer commands** (`events`, `art`, `packing`, `directory`, `marketplace`)
+  go through `lib/http.ts`'s `publicFetch`/`publicPost`, hitting `/api/public/*` directly
+  — anonymous for reads, `Authorization: Bearer $PLAYAOS_USER_KEY` for the writes
+  (`marketplace post`, `packing vote`/`add`). `@playaos/api-client` doesn't expose this
+  gift-layer surface, so the CLI keeps its own thin helper for it.
+
+The other `lib/` files are the remaining choke-points:
+
+- **`lib/auth.ts`** — resolves `PLAYAOS_API_KEY` / `PLAYAOS_USER_KEY` + `PLAYAOS_API_URL`;
+  rejects a key in the wrong tier's slot client-side (before any request); redacts the
+  key from any serialized output.
 - **`lib/output.ts`** — owns the JSON envelope and the exit-code contract.
 
-This repo intentionally does not depend on `@playaos/api-client`; `http.ts`/`auth.ts`
-re-implement only the slices they need.
+**Camp commands are read-only in this CLI, by design, not as a temporary gap.** ADR 072
+(in the `playa-os` repo) makes the MCP server the primary, canonical agent surface, and
+this CLI a thin wrapper that only ever adds commands over what `@playaos/api-client`
+already exposes — camp writes (approve applicant, shift signup, collect dues, send
+email, update a member) live in the MCP server, not here. Public gift-layer writes
+(`marketplace post`, `packing vote`/`add`) are a separate exception, already shipped,
+scoped to a personal `pk_user_*` key rather than the camp key.
 
 ### Skill pack
 
 Two hand-edited skills live under `skills/`:
 
-- **`playaos`** — the full camp skill (members, applications, dues, shifts + the public
-  gift layer). Needs a camp key (`PLAYAOS_API_KEY`).
+- **`playaos`** — the full camp skill: MCP tools as the primary path (see `SKILL.md`),
+  this CLI as the terminal/cron/non-MCP fallback. Needs a camp key (`PLAYAOS_API_KEY`)
+  for camp data, and/or a personal key (`PLAYAOS_USER_KEY`) for gift-layer writes.
 - **`playaos-public`** — the no-key public gift-layer skill (`requires_env: []`): events,
   art, packing list + catalog, directory, marketplace search, plus the optional
   `PLAYAOS_USER_KEY` writes. Built for zero-setup distribution.
@@ -116,12 +139,18 @@ export PLAYAOS_API_URL=https://your-camp.api.playaos.app
 ### Use
 
 ```sh
+playaos setup                              # print key-creation URLs + tier table (no key needed)
+playaos auth test                          # validate configured key(s), report tier + scope
 playaos org get                            # camp config
 playaos members list --status active       # members by status / role
 playaos members get <id>                   # one member
 playaos applications list --status pending  # applications by status / year
 playaos dues list --status unpaid          # dues rows
 playaos shifts list --open                 # shifts with open slots
+playaos reports summary                    # dues/shifts/applications rollup
+playaos commitments list                   # commitment definitions
+playaos waivers active                     # this year's active waiver
+playaos payments page <memberId>           # a member's payment page/link
 playaos help                               # full usage
 ```
 
@@ -208,17 +237,19 @@ Stable — agents depend on it. Success goes to **stdout**, failure to **stderr*
 ```
 .
 ├── src/
-│   ├── index.ts            # entrypoint + route() + USAGE
-│   ├── commands/           # org, members, applications, dues, shifts (+ *.test.ts)
-│   └── lib/                # auth, http, args, output, errors (+ *.test.ts)
-├── skills/playaos/
-│   ├── SKILL.md            # canonical agent skill (source of truth)
-│   └── references/         # full command + flag reference
-├── build/                  # skill.ts + export-hermes.ts + export-openclaw.ts
-├── docs/plans/             # design + milestone implementation notes
-├── install/                # hermes.sh, openclaw.sh installers
+│   ├── index.ts             # entrypoint + route() + USAGE
+│   ├── commands/             # org, members, applications, dues, shifts, reports,
+│   │                          # commitments, waivers, payments, setup, auth,
+│   │                          # events, art, packing, directory, marketplace (+ *.test.ts)
+│   └── lib/                  # client, auth, http, args, output, errors (+ *.test.ts)
+├── skills/
+│   ├── playaos/               # full camp skill (SKILL.md + references/)
+│   └── playaos-public/        # no-key public gift-layer skill
+├── build/                    # skill.ts + export-hermes.ts + export-openclaw.ts
+├── docs/plans/                # design + milestone implementation notes
+├── install/                  # hermes.sh, openclaw.sh installers
 ├── .github/workflows/ci.yml
-├── CLAUDE.md               # guidance for AI coding agents
+├── CLAUDE.md                 # guidance for AI coding agents
 └── package.json
 ```
 
@@ -226,10 +257,17 @@ Stable — agents depend on it. Success goes to **stdout**, failure to **stderr*
 
 ## Key Features
 
-- **Read-only camp queries** — members, applications, dues, shifts, org config.
+- **Camp reads + a rollup report** — members, applications, dues, shifts, org config,
+  commitments, waivers, member payment pages, plus `reports summary` (a dues/shifts/
+  applications rollup built entirely on existing reads).
+- **Public gift-layer access** — events, art, packing list/catalog, camp directory,
+  marketplace search with no key; marketplace post + packing vote/add with a personal
+  `PLAYAOS_USER_KEY`.
 - **JSON-only, exit-code-driven** output — first-class for scripting and AI agents.
 - **Strict flag parsing** — an unknown/valueless flag or stray positional is a usage error,
   never silently coerced.
+- **Client-side tier-mismatch detection** — a `pk_user_*` key in `PLAYAOS_API_KEY` (or vice
+  versa) fails fast with a message naming the mismatch, before any request goes out.
 - **Secret-safe** — the API key is redacted from all serialized output.
 - **Zero runtime dependencies** — small, auditable, fast to install.
 - **Dual-harness skill pack** — one canonical skill exported for Hermes and OpenClaw.
@@ -265,10 +303,13 @@ covered by a parent PR.
 - **ESM with `.js` import specifiers** in TypeScript source (`from "./lib/auth.js"`) —
   required.
 - **No `console.log`** — all output flows through `lib/output.ts`.
-- Keep commands thin; concern ownership lives in the three `lib/` choke-points.
-- M0 stopgaps carry Linear ticket refs in comments (client-side `dues --status` &
-  `shifts --open` → PLA-777/778; no pagination → PLA-779). Keep these notes in sync across
-  code, USAGE, and `SKILL.md`.
+- Keep commands thin; camp commands go through `lib/client.ts` (`@playaos/api-client`),
+  public gift-layer commands through `lib/http.ts` — don't cross the two.
+- New commands only wrap what `@playaos/api-client` (or the public gift-layer API)
+  already exposes — adding a genuinely new capability starts upstream, in the
+  `playa-os` repo (API route → MCP tool → optional CLI wrapper here), per ADR 072.
+- `shifts list --open` filters **client-side** — not a stopgap, a workaround for a live
+  API bug (PLAYAAI-1: the server 500s on the `openOnly` param).
 
 See [`CLAUDE.md`](./CLAUDE.md) for the full architecture and conventions reference.
 
@@ -286,25 +327,29 @@ pnpm test
 
 ---
 
-## Known Limitations (M0)
+## Known Limitations
 
-- `dues list --status` and `shifts list --open` filter **client-side** — the full list
-  crosses the wire (the API does not yet expose these filters; PLA-777 / PLA-778).
-- **No pagination** — list commands return the entire set; no `--limit` / `--cursor` yet
-  (PLA-779).
-- **Read-only** — write actions land in M1 behind `PLAYAOS_ALLOW_WRITES`.
+- **Camp writes aren't in this CLI.** By design (ADR 072), not a temporary gap — they
+  live in the MCP server. See [Project Architecture](#project-architecture).
+- `shifts list --open` filters **client-side**: the live API 500s on the server-side
+  `openOnly` param (PLAYAAI-1), so a page can return fewer rows than `--limit` requested
+  when `--open` narrows it.
+- Several parity-epic tickets (PLAYAAI-2/3/4/5/7/8/9/10 and others) are blocked on
+  upstream work in the `playa-os` repo — a missing REST route, a missing
+  `@playaos/api-client` method, or a missing MCP tool. Each has a linked backend-gap
+  issue in Linear's `PLA` team.
 
 ---
 
 ## Contributing
 
-1. Follow the **5-step command shape** above and the [Coding Standards](#coding-standards).
+1. Follow the **command shape** above and the [Coding Standards](#coding-standards).
 2. Adding a command: create `src/commands/<name>.ts`, register it in `route()` and the
    `USAGE` string in `src/index.ts`, add `src/commands/<name>.test.ts`, and document it in
    `skills/playaos/SKILL.md` + `references/commands.md`.
 3. Ensure the CI gate passes locally: `pnpm typecheck && pnpm test && pnpm build && pnpm export`.
-4. Use existing commands (e.g. `src/commands/dues.ts`, `src/commands/shifts.ts`) as
-   exemplars for structure, error handling, and client-side filtering.
+4. Use existing commands (e.g. `src/commands/dues.ts`, `src/commands/reports.ts`) as
+   exemplars for structure and error handling.
 
 ---
 
