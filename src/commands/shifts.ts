@@ -22,17 +22,23 @@ export async function shiftsCommand(args: string[]): Promise<void> {
   );
   try {
     const client = resolveClient();
-    // --open now filters server-side via the client's openOnly param (PLA-778).
+    // --open filters client-side (PLAYAAI-1): the live API 500s on
+    // openOnly=true, so this doesn't forward it — it fetches the page
+    // normally and filters the shifts with a free slot itself, same as the
+    // pre-PLA-775 stopgap. Filtering happens after pagination, so a page can
+    // come back with fewer rows than --limit when --open narrows it.
     const { data, nextCursor } = await client.shifts.list({
       year: values.year ? (parseIntStrict(values.year as string) ?? undefined) : undefined,
       fromDate: values.from as string | undefined,
       toDate: values.to as string | undefined,
       publishedOnly: values.published ? true : undefined,
-      openOnly: values.open ? true : undefined,
       cursor: values.cursor as string | undefined,
       limit: values.limit ? (parseIntStrict(values.limit as string) ?? undefined) : undefined,
     });
-    printOk(data, { nextCursor });
+    const rows = values.open
+      ? data.filter((s) => (s.maxSlots ?? Infinity) > (s.shiftSignups?.length ?? 0))
+      : data;
+    printOk(rows, { nextCursor });
   } catch (err) {
     die(err);
   }

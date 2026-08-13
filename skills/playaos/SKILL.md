@@ -133,8 +133,9 @@ payload (e.g. `Malformed API key`). Check the key tier matches the tool family
 
 - **Write rate limit:** batch writes too fast return "You're writing too fast. Wait a moment
   and try again." Space write calls ~2.5s apart.
-- `playaos shifts list --open` returns 500 on the published CLI (server `openOnly` bug,
-  tracked PLAYAAI-1); use `shifts list` + filter locally, or the MCP `list_shifts`.
+- `playaos shifts list --open` filters client-side (PLAYAAI-1: the live API 500s on the
+  server-side `openOnly` param) — a page can return fewer rows than `--limit` when `--open`
+  narrows it.
 - CLI parity with the MCP surface is tracked in PLAYAAI-2..14; MCP is always current.
 
 ## See also

@@ -53,12 +53,24 @@ describe("shifts list", () => {
     expect(url).toContain("toDate=2025-08-31");
   });
 
-  it("sends --open server-side as openOnly=true (PLA-778), not filtering client-side", async () => {
-    mockFetch.mockResolvedValueOnce(page([{ id: "open" }]));
+  it("filters --open client-side by open slots without sending openOnly (PLAYAAI-1: the API 500s on openOnly=true)", async () => {
+    mockFetch.mockResolvedValueOnce(
+      page([
+        { id: "full", maxSlots: 2, shiftSignups: [{}, {}] },
+        { id: "open", maxSlots: 2, shiftSignups: [{}] },
+        { id: "unlimited", maxSlots: null, shiftSignups: [] },
+      ]),
+    );
     await shiftsCommand(["list", "--open"]);
     const url = mockFetch.mock.calls[0][0] as string;
-    expect(url).toContain("openOnly=true");
-    // The server does the filtering now: the CLI returns exactly what it received.
+    expect(url).not.toContain("openOnly");
+    const result = JSON.parse(stdout);
+    expect(result.data.map((s: { id: string }) => s.id)).toEqual(["open", "unlimited"]);
+  });
+
+  it("does not filter shifts when --open is omitted", async () => {
+    mockFetch.mockResolvedValueOnce(page([{ id: "full", maxSlots: 1, shiftSignups: [{}] }]));
+    await shiftsCommand(["list"]);
     expect(JSON.parse(stdout).data).toHaveLength(1);
   });
 

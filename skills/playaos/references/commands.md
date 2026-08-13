@@ -106,8 +106,10 @@ List shifts with their type and signup list.
 playaos shifts list [--year <year>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open] [--cursor <c>] [--limit <n>]
 ```
 
-- `--year`, `--from`, `--to`, `--published` (published shifts only), and `--open`
-  (shifts with at least one open slot) are all server-side filters.
+- `--year`, `--from`, `--to`, and `--published` (published shifts only) are server-side filters.
+- `--open` (shifts with at least one open slot) filters **client-side** (PLAYAAI-1: the
+  live API 500s on the server-side `openOnly` param) — the CLI fetches the page and
+  filters it locally, so a page can return fewer rows than `--limit` when `--open` narrows it.
 - `--cursor`/`--limit` page the results (see [Pagination](#pagination)).
 
 ## Public commands (no API key)
