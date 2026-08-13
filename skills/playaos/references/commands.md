@@ -112,6 +112,32 @@ playaos shifts list [--year <year>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [-
   filters it locally, so a page can return fewer rows than `--limit` when `--open` narrows it.
 - `--cursor`/`--limit` page the results (see [Pagination](#pagination)).
 
+### `playaos reports summary`
+
+A read-only rollup over dues, shifts, and applications — no new API route, just the
+existing list calls run together and paginated internally.
+
+```sh
+playaos reports summary [--year <year>]
+```
+
+```json
+{
+  "ok": true,
+  "data": {
+    "year": 2025,
+    "dues": { "total": 42, "byStatus": { "paid": 30, "partial": 5, "unpaid": 7 }, "truncated": false },
+    "shifts": { "total": 18, "open": 6, "filled": 12, "truncated": false },
+    "applications": { "total": 9, "byStatus": { "pending": 4, "approved": 5 }, "truncated": false }
+  }
+}
+```
+
+- `--year` filters all three lists; omit for all years.
+- Each of the three sub-objects follows cursor pagination internally (up to 50 pages of
+  100 rows) to give a complete rollup, not just the first page. `truncated: true` means
+  that cap was hit — treat the counts as a lower bound in that case.
+
 ## Public commands (no API key)
 
 These hit the public gift-layer API (`/api/public/*`). No `PLAYAOS_API_KEY` is

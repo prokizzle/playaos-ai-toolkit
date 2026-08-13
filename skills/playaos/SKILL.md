@@ -108,6 +108,7 @@ playaos members get <id>                         # one member by id
 playaos applications list --status pending        # applications by status/year
 playaos dues list --status unpaid                # dues rows
 playaos shifts list --open                       # shifts with open slots (see bug note)
+playaos reports summary                          # dues/shifts/applications rollup
 ```
 
 ## Error handling

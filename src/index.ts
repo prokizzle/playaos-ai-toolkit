@@ -10,6 +10,7 @@ import { directoryCommand } from "./commands/directory.js";
 import { marketplaceCommand } from "./commands/marketplace.js";
 import { setupCommand } from "./commands/setup.js";
 import { authCommand } from "./commands/auth.js";
+import { reportsCommand } from "./commands/reports.js";
 import { usageError } from "./lib/output.js";
 
 const USAGE = `
@@ -26,6 +27,7 @@ Camp commands (require PLAYAOS_API_KEY):
   applications list [--status <s>] [--year <y>] [--cursor <c>] [--limit <n>]
   dues list [--user <id>] [--year <y>] [--status <unpaid|partial|paid>] [--cursor <c>] [--limit <n>]
   shifts list [--year <y>] [--from <YYYY-MM-DD>] [--to <YYYY-MM-DD>] [--published] [--open] [--cursor <c>] [--limit <n>]
+  reports summary [--year <y>]     dues/shifts/applications rollup (paginates internally)
 
 Public commands (no API key):
   events list
@@ -79,6 +81,8 @@ export async function route(args: string[]): Promise<void> {
       return setupCommand(rest);
     case "auth":
       return authCommand(rest);
+    case "reports":
+      return reportsCommand(rest);
     case "help":
     case "--help":
     case "-h":

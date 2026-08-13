@@ -1,14 +1,16 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 
-const { mockOrg, mockMembers, mockApplications, mockDues, mockShifts, mockSetup, mockAuth } = vi.hoisted(() => ({
-  mockOrg: vi.fn(),
-  mockMembers: vi.fn(),
-  mockApplications: vi.fn(),
-  mockDues: vi.fn(),
-  mockShifts: vi.fn(),
-  mockSetup: vi.fn(),
-  mockAuth: vi.fn(),
-}));
+const { mockOrg, mockMembers, mockApplications, mockDues, mockShifts, mockSetup, mockAuth, mockReports } =
+  vi.hoisted(() => ({
+    mockOrg: vi.fn(),
+    mockMembers: vi.fn(),
+    mockApplications: vi.fn(),
+    mockDues: vi.fn(),
+    mockShifts: vi.fn(),
+    mockSetup: vi.fn(),
+    mockAuth: vi.fn(),
+    mockReports: vi.fn(),
+  }));
 
 vi.mock("./commands/org.js", () => ({ orgCommand: mockOrg }));
 vi.mock("./commands/members.js", () => ({ membersCommand: mockMembers }));
@@ -17,6 +19,7 @@ vi.mock("./commands/dues.js", () => ({ duesCommand: mockDues }));
 vi.mock("./commands/shifts.js", () => ({ shiftsCommand: mockShifts }));
 vi.mock("./commands/setup.js", () => ({ setupCommand: mockSetup }));
 vi.mock("./commands/auth.js", () => ({ authCommand: mockAuth }));
+vi.mock("./commands/reports.js", () => ({ reportsCommand: mockReports }));
 
 let stdout = "";
 let stderr = "";
@@ -86,6 +89,12 @@ describe("router", () => {
     mockAuth.mockResolvedValueOnce(undefined);
     await route(["auth", "test"]);
     expect(mockAuth).toHaveBeenCalledWith(["test"]);
+  });
+
+  it("routes reports to reportsCommand", async () => {
+    mockReports.mockResolvedValueOnce(undefined);
+    await route(["reports", "summary", "--year", "2025"]);
+    expect(mockReports).toHaveBeenCalledWith(["summary", "--year", "2025"]);
   });
 
   it("prints usage on help", async () => {
