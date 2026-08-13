@@ -24,8 +24,12 @@ same API client for terminals, cron, and non-MCP harnesses.
 
 | Key | Scope | Created at |
 |---|---|---|
-| `pk_live_*` | **Org/camp** data + writes (members, dues, shifts, applications, org) | `https://app.playaos.app/orgs/<orgId>/developer` |
+| `pk_live_*` / `pk_test_*` | **Org/camp** data + writes (members, dues, shifts, applications, org) | `https://app.playaos.app/orgs/<orgId>/developer` |
 | `pk_user_*` | **Personal/public** surfaces (packing list, marketplace, events, camp directory) | `https://playaos.app/dashboard/developer` |
+
+If you don't know your org id yet, run `playaos setup` — it prints both key-creation URLs
+(resolving the org-scoped one automatically once a valid camp key is set) plus the tier
+table above, and can open them in a browser with `--open`.
 
 Set the key in your environment:
 
@@ -33,6 +37,10 @@ Set the key in your environment:
 export PLAYAOS_API_KEY=pk_live_your_key_here    # org key for camp ops
 # personal key only if you need packing/marketplace with a user identity
 ```
+
+A key in the wrong slot (e.g. a `pk_user_*` key in `PLAYAOS_API_KEY`) fails fast with a
+usage error naming the tier mismatch and the correct URL, rather than a generic
+"Malformed API key".
 
 ### Connect the MCP (agents — primary path)
 
@@ -49,6 +57,9 @@ playaos:
 ```sh
 npm install -g @playaos/cli
 export PLAYAOS_API_URL=https://api.playaos.app   # optional; this is the default
+playaos setup                 # print both key-creation URLs + tier table
+playaos setup --open          # ...and open them in the default browser
+playaos auth test             # validate configured key(s), report tier + scope
 ```
 
 ## When to use
@@ -89,6 +100,8 @@ export PLAYAOS_API_URL=https://api.playaos.app   # optional; this is the default
 Every command prints JSON to stdout on success and exits non-zero on failure.
 
 ```sh
+playaos setup [--open]                           # key-creation URLs + tier table (no key needed)
+playaos auth test                                # validate configured key(s), report tier + scope
 playaos org get                                  # camp config
 playaos members list --status active             # filter members by status/role
 playaos members get <id>                         # one member by id

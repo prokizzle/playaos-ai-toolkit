@@ -8,10 +8,16 @@ import { artCommand } from "./commands/art.js";
 import { packingCommand } from "./commands/packing.js";
 import { directoryCommand } from "./commands/directory.js";
 import { marketplaceCommand } from "./commands/marketplace.js";
+import { setupCommand } from "./commands/setup.js";
+import { authCommand } from "./commands/auth.js";
 import { usageError } from "./lib/output.js";
 
 const USAGE = `
 playaos <command> [subcommand] [flags]
+
+Setup:
+  setup [--open]        print org + personal key-creation URLs and the tier table
+  auth test             validate configured key(s), report tier + scope
 
 Camp commands (require PLAYAOS_API_KEY):
   org get
@@ -68,6 +74,10 @@ export async function route(args: string[]): Promise<void> {
       return directoryCommand(rest);
     case "marketplace":
       return marketplaceCommand(rest);
+    case "setup":
+      return setupCommand(rest);
+    case "auth":
+      return authCommand(rest);
     case "help":
     case "--help":
     case "-h":

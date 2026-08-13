@@ -4,7 +4,7 @@
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `PLAYAOS_API_KEY` | Camp commands only | — | Camp Bearer key (`pk_live_*`) from https://playaos.app/developer |
+| `PLAYAOS_API_KEY` | Camp commands only | — | Camp Bearer key (`pk_live_*`/`pk_test_*`) from `https://app.playaos.app/orgs/<orgId>/developer` |
 | `PLAYAOS_USER_KEY` | Public write commands only | — | Personal account key (`pk_user_*`) from https://playaos.app/dashboard/developer |
 | `PLAYAOS_API_URL` | No | `https://api.playaos.app` | API base URL |
 
@@ -16,6 +16,33 @@ Public **write** commands send `Authorization: Bearer $PLAYAOS_USER_KEY` to `$PL
 collect dues, send email) go through the MCP surface (ADR 072) rather than a
 `PLAYAOS_ALLOW_WRITES` CLI gate. Public gift-layer writes (marketplace post, packing
 vote/add) are available now via `PLAYAOS_USER_KEY`.
+
+A key in the wrong slot (`pk_user_*` in `PLAYAOS_API_KEY`, or an org key in
+`PLAYAOS_USER_KEY`) is rejected client-side before any request goes out, with a usage
+error naming the mismatch and the correct URL.
+
+## Setup commands (no key required)
+
+### `playaos setup`
+
+Prints the org and personal key-creation URLs plus the tier table. If a valid camp key
+is already configured, resolves the real org-scoped URL (`/orgs/<orgId>/developer`)
+instead of the generic org picker.
+
+```sh
+playaos setup
+playaos setup --open   # also open both URLs in the default browser (best-effort)
+```
+
+### `playaos auth test`
+
+Validates whichever of `PLAYAOS_API_KEY` / `PLAYAOS_USER_KEY` are set and reports tier +
+scope for each. Exits 0 if at least one configured key is valid; exits 3 only when none
+of the configured keys are valid.
+
+```sh
+playaos auth test
+```
 
 ## Camp commands (require `PLAYAOS_API_KEY`)
 
