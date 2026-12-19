@@ -9,11 +9,11 @@
   "main": "./dist/index.js",
   "files": ["dist/index.js"],
   "keywords": ["burning-man", "playa", "camp", "playaos", "cli", "ai-agent", "skill", "mcp"],
-  "homepage": "https://github.com/playaos/ai-toolkit#readme",
-  "bugs": "https://github.com/playaos/ai-toolkit/issues",
+  "homepage": "https://github.com/prokizzle/playaos-ai-toolkit#readme",
+  "bugs": "https://github.com/prokizzle/playaos-ai-toolkit/issues",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/playaos/ai-toolkit.git"
+    "url": "git+https://github.com/prokizzle/playaos-ai-toolkit.git"
   },
   "publishConfig": {
     "access": "public"
@@ -41,5 +41,6 @@
   "engines": {
     "node": ">=20"
   },
+  "author": "Nick Prokesch",
   "license": "MIT"
 }

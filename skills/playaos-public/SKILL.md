@@ -105,4 +105,3 @@ Parse `data` on exit 0. On a non-zero exit, read `error.code` and `error.message
 ## See also
 
 - `references/commands.md` — full command and flag reference
-</content>

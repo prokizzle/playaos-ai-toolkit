@@ -34,7 +34,7 @@ pnpm export:hermes
 pnpm export:openclaw
 ```
 
-CI (`.github/workflows/ci.yml`, self-hosted) runs the gate in order: typecheck → test →
+CI (`.github/workflows/ci.yml`) runs the gate in order: typecheck → test →
 build → export. Reproduce locally by running those four. Tests set `VITEST=1`, which the
 entrypoint in `src/index.ts` checks to avoid firing the CLI against the test runner's argv.
 

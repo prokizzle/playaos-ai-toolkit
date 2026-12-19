@@ -123,7 +123,7 @@ OpenClaw drops it). Never edit the `dist/` copies — `pnpm export` regenerates 
 
 ## CI / Pull Request Guidelines
 
-- CI (`.github/workflows/ci.yml`, self-hosted) gate, in order:
+- CI (`.github/workflows/ci.yml`) gate, in order:
   **typecheck → test → build → export**. Reproduce locally:
 
   ```sh
@@ -134,8 +134,7 @@ OpenClaw drops it). Never edit the `dist/` copies — `pnpm export` regenerates 
   bypass git hooks (`--no-verify` is blocked) — fix the underlying failure.
 - Conventional commit messages (`docs:`, `feat:`, `fix:`, `chore:`, …).
 - Branch off `main` for changes (the default branch is protected by workflow convention).
-- Graphite-style stacks: CI cancels superseded runs on the same ref and skips runs already
-  covered by a parent PR.
+- CI cancels superseded runs on the same ref.
 
 ## Security Notes
 

@@ -7,7 +7,7 @@ name: Release
 # Auth is tokenless — no NPM_TOKEN. It uses OpenID Connect (the `id-token: write`
 # permission below) against a trusted publisher configured on npmjs.com.
 # Prerequisite (set once): on npmjs.com, add a Trusted Publisher for @playaos/cli
-#   → GitHub Actions, org `playaos`, repo `ai-toolkit`, workflow `release.yml`.
+#   → GitHub Actions, org `prokizzle`, repo `playaos-ai-toolkit`, workflow `release.yml`.
 # Requires npm >= 11.5.1 and Node >= 22.14 (both satisfied below); provenance is
 # generated automatically.
 on:

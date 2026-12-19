@@ -2,7 +2,7 @@
 
 > Operate your Burning Man camp from the terminal — or from an AI agent.
 
-[![CI](https://github.com/playaos/ai-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/playaos/ai-toolkit/actions/workflows/ci.yml)
+[![CI](https://github.com/prokizzle/playaos-ai-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/prokizzle/playaos-ai-toolkit/actions/workflows/ci.yml)
 ![npm](https://img.shields.io/badge/npm-%40playaos%2Fcli-cb3837)
 ![version](https://img.shields.io/badge/version-0.1.0-blue)
 ![node](https://img.shields.io/badge/node-%3E%3D20-339933)
@@ -36,7 +36,7 @@ prints the plain-text usage string to stdout.)
 | Bundler | [tsup](https://tsup.egoist.dev/) — single `dist/index.js` with shebang |
 | Tests | [Vitest](https://vitest.dev/) |
 | Runtime dependencies | **none** — `@playaos/api-client` is a devDependency, bundled at build time (Node built-ins + `fetch` at runtime) |
-| CI | GitHub Actions (self-hosted), Graphite CI optimizer |
+| CI | GitHub Actions |
 
 ---
 
@@ -157,7 +157,7 @@ playaos help                               # full usage
 ### Build from source
 
 ```sh
-git clone https://github.com/playaos/ai-toolkit.git
+git clone https://github.com/prokizzle/playaos-ai-toolkit.git
 cd ai-toolkit
 pnpm install
 pnpm build        # → dist/index.js
@@ -202,9 +202,8 @@ git push origin v0.1.0
 
 The workflow re-runs typecheck/test/build/export, publishes `@playaos/cli` to npm
 (`--access public --provenance`), and creates a GitHub release with the skill bundles
-attached. It is **dormant until a tag is pushed** and requires one repo secret:
-
-- `NPM_TOKEN` — an npm automation token with publish rights to the `@playaos` scope.
+attached. It is **dormant until a tag is pushed**. It publishes through npm trusted
+publishing (OpenID Connect), so it needs no npm token.
 
 ---
 
@@ -292,9 +291,8 @@ pnpm vitest run src/commands/dues.test.ts
 pnpm vitest run -t "filters by status"
 ```
 
-CI gate (self-hosted, in order): **typecheck → test → build → export**. Reproduce locally by
-running those four. Branching uses Graphite-style stacks; the CI optimizer skips runs already
-covered by a parent PR.
+CI gate (in order): **typecheck → test → build → export**. Reproduce locally by
+running those four. 
 
 ---
 
@@ -355,4 +353,4 @@ pnpm test
 
 ## License
 
-MIT
+[MIT](LICENSE)
